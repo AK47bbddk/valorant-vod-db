@@ -248,6 +248,10 @@ def identify_videos(
             "rank_tier": f"channel_attribute:{v.get('channel_rank_tier', 'Immortal+')}",
             "ocr_excerpt": ocr_text[:200] if ocr_text else "",
         }
+        if v.get("split_evidence"):
+            evidence_obj["split_evidence"] = v["split_evidence"]
+        if v.get("multi_match_note"):
+            evidence_obj["multi_match_note"] = v["multi_match_note"]
 
         enriched.append(
             {
@@ -262,6 +266,7 @@ def identify_videos(
                 "published_at": v.get("published_at", "unknown"),
                 "thumbnail_url": v.get("thumbnail_url", ""),
                 "views": int(v.get("views") or 0),
+                "start_sec": v.get("start_sec"),
                 "confidence_json": json.dumps(confidence_obj, ensure_ascii=False),
                 "source_evidence": json.dumps(evidence_obj, ensure_ascii=False),
             }

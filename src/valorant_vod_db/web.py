@@ -15,7 +15,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Valorant Ranked VOD Search DB (v1)</title>
+  <title>Valorant Ranked VOD Search DB (v1.1)</title>
   <style>
     :root { --bg: #0f1923; --card: #1b2733; --accent: #ff4655; --text: #ece8e1; --muted: #9aa5b1; }
     * { box-sizing: border-box; }
@@ -100,6 +100,9 @@ HTML_PAGE = """<!DOCTYPE html>
       }
       grid.innerHTML = videos.map(v => {
         const conf = JSON.parse(v.confidence_json || '{}');
+        const tsBadge = (v.start_sec !== null && v.start_sec !== undefined)
+          ? `<span class="badge">Start: ${formatStartSec(v.start_sec)}</span>`
+          : '';
         return `
           <article class="card">
             <a href="${v.url}" target="_blank" rel="noopener noreferrer">
@@ -112,6 +115,7 @@ HTML_PAGE = """<!DOCTYPE html>
                 <span class="badge map ${v.map === 'unknown' ? 'unknown' : ''}">Map: ${escapeHtml(v.map)} (${conf.map || 'none'})</span>
                 <span class="badge patch">Patch: ${escapeHtml(v.patch)}</span>
                 <span class="badge ${v.player === 'unknown' ? 'unknown' : ''}">Player: ${escapeHtml(v.player)}</span>
+                ${tsBadge}
               </div>
               <div class="meta">
                 <span>${escapeHtml(v.channel)}</span>
@@ -121,6 +125,12 @@ HTML_PAGE = """<!DOCTYPE html>
           </article>
         `;
       }).join('');
+    }
+    function formatStartSec(sec) {
+      const s = Number(sec);
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${String(rem).padStart(2, '0')}`;
     }
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -96,8 +96,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(f"Found {len(results)} matching VOD(s):")
         for r in results:
+            ts_info = f" | t={r['start_sec']}s" if r.get("start_sec") is not None else ""
             print(
-                f"- [{r['agent']} | {r['map']} | Patch {r['patch']} | {r['player']}] "
+                f"- [{r['agent']} | {r['map']} | Patch {r['patch']} | {r['player']}{ts_info}] "
                 f"{r['title']} ({r['published_at']}) -> {r['url']}"
             )
         return 0

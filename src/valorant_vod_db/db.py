@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS videos (
     published_at TEXT NOT NULL,
     thumbnail_url TEXT NOT NULL,
     views INTEGER NOT NULL DEFAULT 0,
+    start_sec INTEGER,
     confidence_json TEXT NOT NULL,
     source_evidence TEXT NOT NULL
 );
@@ -34,21 +35,38 @@ CREATE INDEX IF NOT EXISTS idx_videos_player ON videos(player);
 
 
 def init_db(db_path: Path) -> None:
-    """Create the SQLite database and videos table if they do not exist."""
+    """Create the SQLite database and videos table if they do not exist, migrating schema if needed."""
     with sqlite3.connect(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(videos)").fetchall()}
+        if "start_sec" not in cols:
+            conn.execute("ALTER TABLE videos ADD COLUMN start_sec INTEGER")
+            conn.commit()
+
+
+def delete_channels(db_path: Path, channels: list[str]) -> int:
+    """Delete all video rows belonging to the given channel names. Returns deleted row count."""
+    if not channels or not db_path.exists():
+        return 0
+    init_db(db_path)
+    placeholders = ",".join("?" for _ in channels)
+    with sqlite3.connect(db_path) as conn:
+        cur = conn.execute(f"DELETE FROM videos WHERE channel IN ({placeholders})", channels)
+        conn.commit()
+        return cur.rowcount
 
 
 def upsert_videos(db_path: Path, videos: list[dict[str, Any]]) -> int:
     """Insert or update video records in SQLite. Returns number of upserted rows."""
     init_db(db_path)
+    normalized = [{**v, "start_sec": v.get("start_sec")} for v in videos]
     sql = """
     INSERT INTO videos (
         video_id, url, title, channel, player, agent, map, patch,
-        published_at, thumbnail_url, views, confidence_json, source_evidence
+        published_at, thumbnail_url, views, start_sec, confidence_json, source_evidence
     ) VALUES (
         :video_id, :url, :title, :channel, :player, :agent, :map, :patch,
-        :published_at, :thumbnail_url, :views, :confidence_json, :source_evidence
+        :published_at, :thumbnail_url, :views, :start_sec, :confidence_json, :source_evidence
     )
     ON CONFLICT(video_id) DO UPDATE SET
         url=excluded.url,
@@ -61,13 +79,14 @@ def upsert_videos(db_path: Path, videos: list[dict[str, Any]]) -> int:
         published_at=excluded.published_at,
         thumbnail_url=excluded.thumbnail_url,
         views=excluded.views,
+        start_sec=excluded.start_sec,
         confidence_json=excluded.confidence_json,
         source_evidence=excluded.source_evidence
     """
     with sqlite3.connect(db_path) as conn:
-        conn.executemany(sql, videos)
+        conn.executemany(sql, normalized)
         conn.commit()
-    return len(videos)
+    return len(normalized)
 
 
 def search_videos(
@@ -102,7 +121,7 @@ def search_videos(
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     sql = f"""
     SELECT video_id, url, title, channel, player, agent, map, patch,
-           published_at, thumbnail_url, views, confidence_json, source_evidence
+           published_at, thumbnail_url, views, start_sec, confidence_json, source_evidence
     FROM videos
     {where_sql}
     ORDER BY published_at DESC, views DESC
@@ -113,7 +132,14 @@ def search_videos(
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(sql, params).fetchall()
-    return [dict(r) for r in rows]
+    results = []
+    for r in rows:
+        item = dict(r)
+        if item.get("start_sec") is not None and "&t=" not in item["url"] and "?t=" not in item["url"]:
+            sep = "&" if "?" in item["url"] else "?"
+            item["url"] = f"{item['url']}{sep}t={int(item['start_sec'])}s"
+        results.append(item)
+    return results
 
 
 def get_filter_options(db_path: Path) -> dict[str, list[str]]:

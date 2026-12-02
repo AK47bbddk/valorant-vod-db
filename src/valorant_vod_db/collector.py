@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -10,6 +11,138 @@ from typing import Any
 
 import requests
 import yaml
+
+from valorant_vod_db.dictionaries import AGENT_ALIASES, MAP_ALIASES, match_dictionary
+
+_NON_MATCH_CHAPTER_RE = re.compile(
+    r"^(intro|outro|buy\s*phase|round\s*\d+|pistol(\s*round)?|bonus(\s*round)?|"
+    r"half(\s*time)?|overtime|ot|highlight|clutch|ace|ending|subscribe)\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_MATCH_RE = re.compile(
+    r"(\b(game|match|map|vod)\s*#?\d+\b|\d+試合目)",
+    re.IGNORECASE,
+)
+_MULTI_MATCH_TITLE_RE = re.compile(
+    r"(\b([2-9]|1\d)\s*(games?|matches?|maps?)\b|\bfull\s*(stream|vod)\b|"
+    r"\bback\s*to\s*back\b|複数試合)",
+    re.IGNORECASE,
+)
+_DESC_TS_LINE_RE = re.compile(
+    r"^\s*(?:[-*•]\s*)?((?:\d{1,2}:)?\d{1,2}:\d{2})\s*[-–—:|]?\s*(.+?)\s*$"
+)
+
+
+def _parse_timestamp_sec(ts: str) -> int:
+    """Convert MM:SS or HH:MM:SS timestamp string to total seconds."""
+    parts = [int(p) for p in ts.split(":")]
+    if len(parts) == 2:
+        return parts[0] * 60 + parts[1]
+    if len(parts) == 3:
+        return parts[0] * 3600 + parts[1] * 60 + parts[2]
+    return 0
+
+
+def _is_match_boundary_label(label: str) -> tuple[bool, bool]:
+    """Return (is_candidate, has_explicit_match_or_entity_cue) for a segment label."""
+    cleaned = label.strip()
+    if not cleaned or _NON_MATCH_CHAPTER_RE.match(cleaned):
+        return False, False
+    has_explicit = bool(_EXPLICIT_MATCH_RE.search(cleaned))
+    has_map = match_dictionary(cleaned, MAP_ALIASES)[0] is not None
+    has_agent = match_dictionary(cleaned, AGENT_ALIASES)[0] is not None
+    return True, (has_explicit or has_map or has_agent)
+
+
+def _select_match_segments(
+    candidates: list[tuple[int, str]],
+    duration: float | None,
+) -> list[tuple[int, str]]:
+    """Filter candidate (start_sec, label) pairs to valid multi-match boundaries."""
+    filtered: list[tuple[int, str, bool]] = []
+    for start_sec, label in sorted(candidates, key=lambda x: x[0]):
+        is_cand, has_cue = _is_match_boundary_label(label)
+        if not is_cand:
+            continue
+        if filtered and (start_sec - filtered[-1][0]) < 300:
+            continue
+        filtered.append((start_sec, label.strip(), has_cue))
+
+    if len(filtered) < 2:
+        return []
+
+    explicit_count = sum(1 for _, _, cue in filtered if cue)
+    if explicit_count >= 2:
+        return [(s, lbl) for s, lbl, _ in filtered]
+
+    # Without explicit game/map/agent cues, require long video (>=45m) and >=10m spacing
+    if (duration or 0) >= 2700:
+        spaced = [filtered[0]]
+        for item in filtered[1:]:
+            if (item[0] - spaced[-1][0]) >= 600:
+                spaced.append(item)
+        if len(spaced) >= 2:
+            return [(s, lbl) for s, lbl, _ in spaced]
+
+    return []
+
+
+def split_multi_match_video(video: dict[str, Any]) -> list[dict[str, Any]]:
+    """Split a multi-match video into 1-match entries when chapter/timestamp evidence exists."""
+    base_id = video["video_id"]
+    base_url = f"https://www.youtube.com/watch?v={base_id}"
+    duration = video.get("duration")
+    chapters = video.get("chapters") or []
+    description = video.get("description") or ""
+    title = video.get("title") or ""
+
+    segments: list[tuple[int, str]] = []
+    evidence_source = ""
+
+    if chapters:
+        ch_cands = [
+            (int(ch.get("start_time") or 0), str(ch.get("title") or ""))
+            for ch in chapters
+            if isinstance(ch, dict)
+        ]
+        segments = _select_match_segments(ch_cands, duration)
+        if segments:
+            evidence_source = "chapters"
+
+    if not segments and description:
+        desc_cands: list[tuple[int, str]] = []
+        for line in description.splitlines():
+            m = _DESC_TS_LINE_RE.match(line)
+            if m:
+                desc_cands.append((_parse_timestamp_sec(m.group(1)), m.group(2)))
+        segments = _select_match_segments(desc_cands, duration)
+        if segments:
+            evidence_source = "description_timestamps"
+
+    if len(segments) >= 2:
+        entries: list[dict[str, Any]] = []
+        for idx, (start_sec, label) in enumerate(segments, start=1):
+            entry = dict(video)
+            entry["base_video_id"] = base_id
+            entry["video_id"] = f"{base_id}#m{idx}"
+            entry["start_sec"] = start_sec
+            entry["url"] = f"{base_url}&t={start_sec}s"
+            entry["title"] = f"{title} [{label}]"
+            entry["description"] = f"{label}\n{description}"
+            entry["split_evidence"] = f"{evidence_source}:{label}(t={start_sec}s)"
+            entries.append(entry)
+        return entries
+
+    # No valid split evidence: keep as 1 entry, flag if likely multi-match
+    single = dict(video)
+    single["base_video_id"] = base_id
+    single.setdefault("start_sec", None)
+    if (duration and duration >= 3300) or _MULTI_MATCH_TITLE_RE.search(title):
+        dur_str = f"{int(duration)}s" if duration else "unknown"
+        single["multi_match_note"] = (
+            f"複数試合の可能性あり (duration={dur_str}, no match-boundary timestamps)"
+        )
+    return [single]
 
 
 def load_sources(sources_path: Path) -> list[dict[str, Any]]:
@@ -56,21 +189,22 @@ def fetch_channel_metadata(channel: dict[str, Any], limit: int = 10) -> list[dic
         if not thumbnail_url and raw.get("thumbnails"):
             thumbnail_url = raw["thumbnails"][-1].get("url", "")
 
-        videos.append(
-            {
-                "video_id": video_id,
-                "url": raw.get("webpage_url") or f"https://www.youtube.com/watch?v={video_id}",
-                "title": raw.get("title") or "",
-                "description": raw.get("description") or "",
-                "channel": raw.get("channel") or channel["name"],
-                "channel_id": channel["id"],
-                "channel_rank_tier": channel.get("rank_tier", "Immortal+"),
-                "channel_fixed_player": channel.get("fixed_player"),
-                "published_at": published_at,
-                "thumbnail_url": thumbnail_url,
-                "views": int(raw.get("view_count") or 0),
-            }
-        )
+        raw_video = {
+            "video_id": video_id,
+            "url": raw.get("webpage_url") or f"https://www.youtube.com/watch?v={video_id}",
+            "title": raw.get("title") or "",
+            "description": raw.get("description") or "",
+            "duration": raw.get("duration"),
+            "chapters": raw.get("chapters") or [],
+            "channel": raw.get("channel") or channel["name"],
+            "channel_id": channel["id"],
+            "channel_rank_tier": channel.get("rank_tier", "Immortal+"),
+            "channel_fixed_player": channel.get("fixed_player"),
+            "published_at": published_at,
+            "thumbnail_url": thumbnail_url,
+            "views": int(raw.get("view_count") or 0),
+        }
+        videos.extend(split_multi_match_video(raw_video))
     return videos
 
 
@@ -124,7 +258,12 @@ def collect_all(
     if download_thumbs:
         with ThreadPoolExecutor(max_workers=8) as pool:
             thumb_futures = {
-                pool.submit(download_thumbnail, v["video_id"], v["thumbnail_url"], thumb_dir): v
+                pool.submit(
+                    download_thumbnail,
+                    v.get("base_video_id") or v["video_id"].split("#")[0],
+                    v["thumbnail_url"],
+                    thumb_dir,
+                ): v
                 for v in videos
             }
             for fut in as_completed(thumb_futures):
