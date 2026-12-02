@@ -7,4 +7,5 @@ storyboards/
 vod.db
 raw_videos.json
 pending_vision.json
+update.log
 .env
