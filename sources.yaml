@@ -1,4 +1,4 @@
-# Valorant Ranked VOD Search DB - Source Channels (v1.1)
+# Valorant Ranked VOD Search DB - Source Channels (v1.2)
 # Policy v1.1: replay_aggregator only (removed pro_clip and streamer_vod).
 # Verified @ValoProReplays resolves to UCh7NCnaTPe4aghPmJz4qRRQ (Valo Pro Replays) - no duplicate added.
 # Rank tier (Immortal+ / Radiant) is treated as a channel-level attribute.
@@ -129,3 +129,246 @@ channels:
     rank_tier: "Radiant"
     fixed_player: null
     selection_reason: "Single-match Pro/Radiant ranked VOD aggregator (@RadiantVodsVlr) with player, agent, and map in titles."
+
+  - id: UCjZTend97TmoVDf31M-Tacg
+    name: "Valorant Pro VODs"
+    url: "https://www.youtube.com/channel/UCjZTend97TmoVDf31M-Tacg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValorantProVods_) プロ／Radiantの1試合フルマッチVOD。全タイトルに選手・キャラ・マップ明記、概要欄にTrackerリンクあり。既存 `@ValorantPro_Vods` とは別ID。"
+
+  - id: UCMdeP_OZiBy0FvGKvxX7JSA
+    name: "Radiant Pro VODs"
+    url: "https://www.youtube.com/channel/UCMdeP_OZiBy0FvGKvxX7JSA/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@radiantprovod4review) VCTプロ等の1試合フルVODを高頻度投稿。タイトルに選手・キャラ、概要欄にマップを明記。"
+
+  - id: UCvpKuotLH0e6PNFMZP5dBSg
+    name: "世界のヴァロ視点 | RADIANT VIEW"
+    url: "https://www.youtube.com/channel/UCvpKuotLH0e6PNFMZP5dBSg/videos"
+    language: "ja"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@jpvalorantmvp) 貴重な日本語リプレイ専門ch。海外プロ／Radiantの1試合ノーカットVODで、全タイトルに選手・キャラ・マップ・スコアを明記。"
+
+  - id: UC9WduZA5NKRbTBXJ0WneGoQ
+    name: "Ranked Rewind"
+    url: "https://www.youtube.com/channel/UC9WduZA5NKRbTBXJ0WneGoQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@RankedRewind.official) プロの1試合単位ランクVODを毎日投稿。タイトル・概要欄に選手・キャラ・マップ明記、元配信クレジット付き。"
+
+  - id: UC9Uuh81BB6x6iHph6d2fV2A
+    name: "Valorant DAYS"
+    url: "https://www.youtube.com/channel/UC9Uuh81BB6x6iHph6d2fV2A/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@SWalidSs) プロ／Radiantの1試合フルマッチ。タイトルに選手・キャラ（一部マップ）明記。※既存 `Valorant DAILY` と概要欄文面が酷似しており姉妹chの可能性あり（別ID・動画は別だが収集時に重複試合がないか要確認）。"
+
+  - id: UCEufyvx-Eb27tAaPZEGk4OA
+    name: "Valorant Radiant"
+    url: "https://www.youtube.com/channel/UCEufyvx-Eb27tAaPZEGk4OA/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValorantHere) Radiant／プロの1試合フルVOD。全タイトルに選手・キャラ・マップ明記。"
+
+  - id: UCF5-CEO0aQsPSTk8oBM5Oeg
+    name: "dopamine valorant"
+    url: "https://www.youtube.com/channel/UCF5-CEO0aQsPSTk8oBM5Oeg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@dopaminevalorant) 直近12本すべてがプロの1試合フルVODで、タイトルに選手・キャラ・マップ＋Full VODを明記。※チャンネル概要にclip言及が残るため収集時は長尺VODのみ確認推奨。"
+
+  - id: UCX4T57APqtaWhNYULlbxwdQ
+    name: "Warmup Valorant POVs"
+    url: "https://www.youtube.com/channel/UCX4T57APqtaWhNYULlbxwdQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@warmupvlr) 全タイトルが `[AGENT PRO POV/VOD MAP]` 形式で選手・キャラ・マップ完備。Killjoy/Skye/Waylay/Iso/Sova等の収録も豊富。"
+
+  - id: UCRMf3B51HpeWAc4w7Vq-FYQ
+    name: "Valorant VODS Pro"
+    url: "https://www.youtube.com/channel/UCRMf3B51HpeWAc4w7Vq-FYQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@valorantvodspro) プロ／Radiantの1試合フルVOD。全タイトルに選手・キャラ・マップ明記。"
+
+  - id: UCb5vgvm7nVUunPIzZnhqxBQ
+    name: "Valorant PRO VODS"
+    url: "https://www.youtube.com/channel/UCb5vgvm7nVUunPIzZnhqxBQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@valorantprovods-v) `PLAYER | AGENT on MAP - VALORANT RANKED VOD` 形式でメタデータが非常に明瞭。※直近1本のみデスマッチPOV混在（残り11本はランク1試合VOD）。既存 `@ValorantPro_Vods` とは別ID。"
+
+  - id: UC2qZyCJrVfwHRQ1tJJnUxUA
+    name: "VALORANT PRO POV HIGHLIGHTS"
+    url: "https://www.youtube.com/channel/UC2qZyCJrVfwHRQ1tJJnUxUA/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@valorantpropov) 名称にHIGHLIGHTSとあるが実態は全本22〜38分の1試合フルPOV。タイトルに選手・キャラ・マップ明記。"
+
+  - id: UCsn6NHaKStdEYU7a6BbqZwQ
+    name: "Valorant pros radiant"
+    url: "https://www.youtube.com/channel/UCsn6NHaKStdEYU7a6BbqZwQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@Valorantprosradiant) `PLAYER - [ Map - Agent ] #matchmvp` の統一形式で選手・マップ・キャラを確実に特定可能。Tejo・Chamber等も豊富。"
+
+  - id: UC2MPVsnSZ0ZDnvY6o3u77Tw
+    name: "AkaiValorant - Topic"
+    url: "https://www.youtube.com/channel/UC2MPVsnSZ0ZDnvY6o3u77Tw/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@AkaiRe) APAC/NA/EMEAプロ（SugarZ3ro, f0rsakeN, d4v41, TenZ等）の1試合ランクVOD。タイトルに選手・キャラ・マップ明記。※一部TDMウォームアップ混在（12本中1本）。"
+
+  - id: UC6yPY44GH3MsIcGqXwylfGg
+    name: "Pro Val VODs"
+    url: "https://www.youtube.com/channel/UC6yPY44GH3MsIcGqXwylfGg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ProValVODs) 公開5本すべてがDFM Meiy・Demon1等の1試合フルVODで選手・キャラ・マップ明記。※公開5本のみ（既存の `Valorant Replays VODs` と同規模）。"
+
+  - id: UCCy2C3Ro0q__ohsBg5SXKCg
+    name: "VALORANT Cortes"
+    url: "https://www.youtube.com/channel/UCCy2C3Ro0q__ohsBg5SXKCg/videos"
+    language: "pt"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@VALORANTCortesValorant) 名称にCortesとあるが実態は20〜38分の1試合フルマッチ。BR/Americasプロ（Sato, tkzin, cortezia, Less, mwzera等）中心でタイトルに選手・キャラ・マップあり。"
+
+  - id: UC5_MZufI_c5Iv_FqLr5rPqg
+    name: "RadiantMatches"
+    url: "https://www.youtube.com/channel/UC5_MZufI_c5Iv_FqLr5rPqg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@RadiantMatches) 不要時間カットの1試合丸ごとRadiant POV（`#MatchMVP`）。タイトルに選手・キャラ、サムネにキャラ・マップの手がかりあり。"
+
+  - id: UC2-CiKls8GtWWGqJEiEtciA
+    name: "Duelist VOD's"
+    url: "https://www.youtube.com/channel/UC2-CiKls8GtWWGqJEiEtciA/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@DuelistVODs) デュエリスト系プロの1試合単位VOD（`#MatchMVP`）。タイトルに選手・キャラ、サムネにマップ・キャラの手がかりあり。"
+
+  - id: UCxq26MpAsWJ-uxWBZ9mrvJg
+    name: "ValoPros"
+    url: "https://www.youtube.com/channel/UCxq26MpAsWJ-uxWBZ9mrvJg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValoPros-s9c) 1試合単位のRadiantランクVODを高頻度投稿。タイトル・概要欄ともに選手・キャラ・マップ明記。"
+
+  - id: UCWmf6iJXjbK0o95NOm83AZg
+    name: "Radiant Raw VODs"
+    url: "https://www.youtube.com/channel/UCWmf6iJXjbK0o95NOm83AZg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@RadiantRawVODs) プロの1試合単位Radiant POV（`#MatchMVP`）。タイトルに選手・キャラ、概要欄にTrackerリンク・設定あり。"
+
+  - id: UCk0dEJ1RNs3h3hoIOftdKtw
+    name: "Valorant-highlights"
+    url: "https://www.youtube.com/channel/UCk0dEJ1RNs3h3hoIOftdKtw/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@Valorant-highlights-1) 名称にhighlightsとあるが1試合単位の `#MatchMVP` POVで、全タイトルに選手・キル数・キャラ・マップ明記（複数試合切り抜き集ではない）。"
+
+  - id: UCKV15QKH_5hor79XFd7oSkA
+    name: "Radiant Valorant Daily"
+    url: "https://www.youtube.com/channel/UCKV15QKH_5hor79XFd7oSkA/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@radiantvalorantdaily) `#MatchMVP` 形式の1試合単位POV。タイトルに選手名、概要欄・サムネにキャラ・マップ明記。"
+
+  - id: UC6sxeKPIyi9Qhh6tDGwCOCg
+    name: "Radiant VODS"
+    url: "https://www.youtube.com/channel/UC6sxeKPIyi9Qhh6tDGwCOCg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@radiantvods-q3q) `#MatchMVP`/`#TeamMVP` 形式の1試合単位POV。タイトルに選手名、概要欄・サムネにキャラ・マップ明記。既存 `Radiant Vods (@RadiantVodsVlr)` とは別ID。"
+
+  - id: UCawiz_BfduOf3Pm6ZVb6qZQ
+    name: "ValoSanity"
+    url: "https://www.youtube.com/channel/UCawiz_BfduOf3Pm6ZVb6qZQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValoSanity) 不要パートをカットした1試合単位のFull Radiant POV。タイトルに選手名、概要欄・サムネにキャラ・マップの手がかりあり。"
+
+  - id: UCxha5BlexalALLoCi5uDmdQ
+    name: "ValoGrind"
+    url: "https://www.youtube.com/channel/UCxha5BlexalALLoCi5uDmdQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValoGrind-vg) 1試合単位の短縮編集 `#matchmvp` POV。タイトルに選手名、概要欄・サムネにキャラ・マップ明記（※やや短尺寄り）。"
+
+  - id: UCRIcRDbTwJA9-JoMKkfIBhQ
+    name: "Radiant Replays"
+    url: "https://www.youtube.com/channel/UCRIcRDbTwJA9-JoMKkfIBhQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@RadiantReplays-o4o) 2026年11月開始の新規ch。公開3本のみだが全本1試合単位の `#MVP` Radiant POVでタイトル・概要欄に選手・キャラ・マップあり（※本数少なめ）。"
+
+  - id: UCU2i03EZTAAYTvH6vWdo-5w
+    name: "Valorant MVPs"
+    url: "https://www.youtube.com/channel/UCU2i03EZTAAYTvH6vWdo-5w/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@Valorant-MVPs) 全タイトルに選手・キャラ・マップ明記の1試合ランクVOD（Astra/Omen等も収録）。※2024年11月で更新停止だが `patch_table.yaml`（2024〜2026）対象内。"
+
+  - id: UCI9PQH75bj-IgDNP6ruQrdw
+    name: "Valorant Day"
+    url: "https://www.youtube.com/channel/UCI9PQH75bj-IgDNP6ruQrdw/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValorantDay) 全タイトルに選手・キャラ・マップ＋`[FULL VOD]` 明記のノーカット1試合VOD。※2024年4月で更新停止だが `patch_table.yaml`（2024〜2026）対象内。"
