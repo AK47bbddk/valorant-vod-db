@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from valorant_vod_db.collector import collect_all
-from valorant_vod_db.db import compute_stats, search_videos, upsert_videos
+from valorant_vod_db.db import compute_stats, export_confirmed_videos, search_videos, upsert_videos
 from valorant_vod_db.identifier import apply_stage1_to_db, identify_videos
 from valorant_vod_db.web import run_server
 
@@ -57,6 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_s1.add_argument("--pending-vision", type=Path, default=Path("pending_vision.json"))
     p_s1.add_argument("--thumbs-dir", type=Path, default=Path("thumbnails"))
     p_s1.add_argument("--storyboards-dir", type=Path, default=Path("storyboards"))
+
+    # export-site
+    p_export = sub.add_parser("export-site", help="Export confirmed VODs to static site JSON")
+    p_export.add_argument("--out", type=Path, default=Path("site/data/videos.json"))
 
     return parser
 
@@ -151,6 +155,11 @@ def main(argv: list[str] | None = None) -> int:
             storyboards_dir=args.storyboards_dir,
         )
         print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "export-site":
+        payload = export_confirmed_videos(db_path=args.db, out_json_path=args.out)
+        print(f"Exported {payload['total']} confirmed videos to {args.out}")
         return 0
 
     return 1

@@ -1,32 +1,41 @@
-# Valorant Ranked VOD Search DB (Prototype v1)
+# Valorant ランクVOD検索DB (Valorant Ranked VOD Search DB)
 
-A searchable local database and Web/CLI interface for high-elo (**Immortal+ / Radiant / Pro**) Valorant ranked VODs and clips, linking directly to original YouTube videos without re-uploading or downloading video files.
+Immortal+ / Radiant / Pro 帯の Valorant ランク戦 YouTube VOD を、**エージェント・マップ・選手・パッチ・キーワード**で検索できるデータベースおよび静的Webサイトです。
 
-## Design Decisions (v1)
-- **Method A**: Searchable SQLite DB (`vod.db`) + direct links to original YouTube videos.
-- **Target**: Immortal+ / Radiant / Pro ranked gameplay (any language/region).
-- **Rank Verification**: Treated as a channel-level attribute in `sources.yaml` for v1 rather than per-video assertion.
-- **Patch Inference Caveat**: Patch version is inferred from `published_at` against `patch_table.yaml`. Because a video's upload date may lag behind the actual match play date, patch inference confidence is always set to **`medium`**.
-- **Image Recognition**:
-  - Thumbnails are downloaded locally to `thumbnails/` solely for identification.
-  - Local OCR (`rapidocr-onnxruntime`) extracts text from thumbnails (e.g., agent/map names rendered on thumbnails).
-  - Gemini Vision (`GEMINI_API_KEY` / `GOOGLE_API_KEY` env var) is supported as a fallback when configured; if no key is present, unresolved videos are written to `pending_vision.json` with `unknown` and reason in `source_evidence`.
+- **公開サイト (GitHub Pages)**: https://ak47bbddk.github.io/valorant-vod-db/
+- **リポジトリ**: https://github.com/AK47bbddk/valorant-vod-db
 
-## Quick Start
+## データの出典とポリシー
+- **出典**: `sources.yaml` に登録された各 YouTube 公開チャンネルの動画メタデータ（タイトル・概要・サムネイルURL・再生数・投稿日）を取得しています。
+- **リンク集方式**: 本サイトおよびリポジトリは動画本体のダウンロード・ホスティング・再配布を行わず、元動画の YouTube URL（複数試合動画の場合はチャプター等の開始時間指定付き）へ直接リンクします。
+- **公開対象**: デスマッチ（DM）／チームデスマッチ（TDM）を除外し、エージェント・マップ・選手・パッチの必須4項目が確定した動画のみを公開JSON（`site/data/videos.json`）に出力しています。
 
+## 静的サイトをローカルで開く
+`site/index.html` をブラウザで直接開くだけで動作します（ローカルサーバー不要）。
+
+## 更新方法
+
+### 自動・手動更新スクリプト（推奨）
+全チャンネルの新着を取得し、未登録動画のみにモード除外＋文字段階の特定（辞書照合含む）を行い、確定分を `site/data/videos.json` に反映します。公開JSONに差分がある場合のみコミット＆push（リモート設定済みの場合）します。
+
+```bash
+python update.py
+```
+
+- Windows タスクスケジューラに日次タスク `VodDbDailyUpdate`（毎日 21:00 / 未実行時は次回ログオン時実行）として登録可能です。
+
+### 個別 CLI コマンド
 ```bash
 pip install -e . --no-build-isolation --no-deps
 
-# Collect 10 recent videos per channel (80 total), identify fields, and store in vod.db
+# 収集・特定・DB更新
 vod-db collect --per-channel 10
 
-# Check identification rates and agent counts
+# 確定済み動画のみを静的サイト用 JSON に書き出す
+vod-db export-site
+
+# 統計・検索・ローカルWeb UI
 vod-db stats
-
-# Search via CLI
 vod-db search --agent Jett --map Ascent
-vod-db search --patch 13.10 --player Meiy
-
-# Start local Web UI (http://127.0.0.1:8765)
 vod-db serve
 ```
