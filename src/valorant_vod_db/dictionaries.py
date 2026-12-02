@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
+from typing import Any
+
+import yaml
 
 # All 30 Valorant agents (as of Dec 2026) -> aliases (EN + JA)
 AGENT_ALIASES: dict[str, list[str]] = {
@@ -158,3 +162,81 @@ def match_dictionary(text: str, aliases_map: dict[str, list[str]]) -> tuple[str 
             if _alias_matches(text, alias):
                 return canonical, alias
     return None, None
+
+
+# Agent and map terms (lowercase) that must never be adopted as standalone player names
+AGENT_OR_MAP_TERMS: frozenset[str] = frozenset(
+    {k.lower() for k in AGENT_ALIASES}
+    | {a.lower() for als in AGENT_ALIASES.values() for a in als}
+    | {k.lower() for k in MAP_ALIASES}
+    | {m.lower() for als in MAP_ALIASES.values() for m in als}
+    | {"drift", "district", "kasbah", "piazza", "glitch"}
+)
+
+# Player names/aliases that collide with common English words or game terms;
+# standalone (Pattern 3) matching requires co-occurring Valorant context.
+COMMON_WORD_PLAYER_ALIASES: frozenset[str] = frozenset(
+    {
+        "art", "life", "cloud", "click", "green", "spring", "ban", "seven", "nobody",
+        "something", "echo", "hype", "elite", "basic", "leaf", "spike", "boo", "cb",
+        "dh", "ft", "rb", "dep", "icy", "bang", "penny", "autumn", "steel", "coconut",
+        "verse", "sharks", "glacier", "splash", "scales", "surf", "exit", "knight",
+        "darker", "sugar", "less", "chronicle", "governor", "suggest", "francis",
+        "wayne", "victor", "flashback", "flicker", "inspire", "paincakes", "redgar",
+        "laz", "crashies", "meteor", "mindfreak", "moose", "vanity", "boostio",
+        "supamen", "nature", "smth", "king", "solo", "god", "pro", "ace", "mvp",
+        "one", "two", "ten", "max", "leo", "kai", "ray", "jay", "sam", "ben",
+        "dan", "tom", "jin", "min", "jun", "zen", "ash", "fox", "cat", "dog",
+        "baby", "frost", "flash", "sky", "rain", "ice", "win", "aim", "top",
+        "bot", "mid", "run", "gun", "kill", "shot", "play", "best", "good",
+        "new", "old", "big", "hot", "cold", "fast", "slow", "high", "low",
+        "full", "free", "real", "true", "pure", "dark", "gold", "star", "moon",
+        "sun", "fire", "wind", "rock", "sand", "snow", "tree", "wood", "iron",
+        "zero", "hero", "boss", "luck", "hope", "love", "hate", "fear", "pain",
+        "rage", "fury", "soul", "mind", "body", "hand", "head", "eye", "eyes",
+        "face", "name", "word", "line", "side", "time", "year", "day", "night",
+        "week", "hour", "game", "team", "rank", "tier", "role", "main", "flex",
+        "smurf", "troll", "carry", "clutch", "frag", "frags", "kills", "vod",
+    }
+)
+
+
+def load_players_dictionary(path: Path = Path("players.yaml")) -> dict[str, Any]:
+    """Load players.yaml and build lowercase lookup -> canonical & metadata."""
+    if not path.exists():
+        return {"entries": [], "lookup": {}}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    entries = data.get("players") or []
+    lookup: dict[str, str] = {}
+    for entry in entries:
+        canonical = str(entry.get("canonical") or "").strip()
+        if not canonical:
+            continue
+        lookup[canonical.lower()] = canonical
+        for alias in entry.get("aliases") or []:
+            a_str = str(alias).strip()
+            if a_str:
+                lookup[a_str.lower()] = canonical
+    return {"entries": entries, "lookup": lookup}
+
+
+def load_teams_dictionary(path: Path = Path("teams.yaml")) -> dict[str, Any]:
+    """Load teams.yaml and build lowercase lookup -> canonical team name."""
+    if not path.exists():
+        return {"entries": [], "lookup": {}}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    entries = data.get("teams") or []
+    lookup: dict[str, str] = {}
+    for entry in entries:
+        name = str(entry.get("name") or "").strip()
+        if not name:
+            continue
+        lookup[name.lower()] = name
+        abbr = str(entry.get("abbr") or "").strip()
+        if abbr:
+            lookup[abbr.lower()] = name
+        for alias in entry.get("aliases") or []:
+            a_str = str(alias).strip()
+            if a_str:
+                lookup[a_str.lower()] = name
+    return {"entries": entries, "lookup": lookup}

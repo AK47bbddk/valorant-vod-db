@@ -1,4 +1,13 @@
-from valorant_vod_db.dictionaries import AGENT_ALIASES, MAP_ALIASES, PLAYER_ALIASES, match_dictionary
+from pathlib import Path
+
+from valorant_vod_db.dictionaries import (
+    AGENT_ALIASES,
+    MAP_ALIASES,
+    PLAYER_ALIASES,
+    load_players_dictionary,
+    load_teams_dictionary,
+    match_dictionary,
+)
 
 
 def test_agent_match_en_and_ja():
@@ -22,3 +31,22 @@ def test_map_match_en_and_ja():
 def test_player_match():
     assert match_dictionary("DFM Meiy [APAC] #MatchMVP", PLAYER_ALIASES)[0] == "Meiy"
     assert match_dictionary("DEMON1 OMEN Radiant", PLAYER_ALIASES)[0] == "Demon1"
+
+
+def test_v14_players_and_teams_yaml_loaded_with_required_entries():
+    p_dict = load_players_dictionary(Path("players.yaml"))
+    t_dict = load_teams_dictionary(Path("teams.yaml"))
+    assert len(p_dict["entries"]) == 395
+    assert len(t_dict["entries"]) == 65
+
+    required_players = [
+        "marved", "tenz", "dgzin", "jamppi", "ruxic", "xdll", "derrek",
+        "eggster", "zander", "hals", "comeback", "kabzi", "nikku",
+        "hiro", "qck", "batujnax", "nightz1x",
+    ]
+    for rp in required_players:
+        assert rp in p_dict["lookup"], f"Missing required player: {rp}"
+
+    required_teams = ["m8", "mrg", "c9", "fnc", "bbl", "loud", "sen", "eg", "fennel", "s2g"]
+    for rt in required_teams:
+        assert rt in t_dict["lookup"], f"Missing required team: {rt}"

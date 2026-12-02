@@ -13,9 +13,13 @@ import yaml
 
 from valorant_vod_db.dictionaries import (
     AGENT_ALIASES,
+    AGENT_OR_MAP_TERMS,
+    COMMON_WORD_PLAYER_ALIASES,
     MAP_ALIASES,
     PLAYER_ALIASES,
     _alias_matches,
+    load_players_dictionary,
+    load_teams_dictionary,
     match_dictionary,
 )
 
@@ -611,17 +615,200 @@ def _identify_field_from_texts(
     return candidates
 
 
+_REGION_TAG_RE = re.compile(
+    r"\[(?:EU|APAC|NA|KR|JP|EMEA|CN|AMERICAS|LATAM|BR|PACIFIC|CHINA)\]",
+    re.IGNORECASE,
+)
+_BRACKET_META_RE = re.compile(r"\[[^\]]+\]")
+_OPPONENT_PAREN_RE = re.compile(r"\(\s*(?:vs\.?|ft\.?|with|w/)[^)]*\)", re.IGNORECASE)
+_CONTEXT_COOCCUR_RE = re.compile(
+    r"\b(kills?|frags?|mvp|radiant|immortal|gameplay|vod|clutch|ace|ranked)\b",
+    re.IGNORECASE,
+)
+_PRECEDING_OPPONENT_WORDS = frozenset({"vs", "ft", "with", "w/"})
+
+
+def _clean_token_v14(token: str) -> str:
+    """Strip surrounding punctuation and trailing possessive suffix from a token."""
+    cleaned = token.strip(",!?:;|()[]#\"'\u300c\u300d\u3010\u3011")
+    if cleaned.lower().endswith(("'s", "\u2019s")) and len(cleaned) > 2:
+        cleaned = cleaned[:-2]
+    return cleaned
+
+
+def normalize_player_token(
+    token: str, player_lookup: dict[str, str]
+) -> tuple[str | None, str | None]:
+    """Normalize a token (case-insensitive, strip FPS suffix) and lookup in players.yaml."""
+    cleaned = _clean_token_v14(token)
+    if not cleaned:
+        return None, None
+    low = cleaned.lower()
+    if low in player_lookup:
+        return player_lookup[low], cleaned
+    if low.endswith("fps") and len(low) > 4 and low[:-3] in player_lookup:
+        return player_lookup[low[:-3]], cleaned
+    return None, None
+
+
+def _extract_cooccur_context(text: str) -> str | None:
+    """Return co-occurring Valorant context label (agent name or gameplay keyword) if present."""
+    agent, _ = match_dictionary(text, AGENT_ALIASES)
+    if agent:
+        return f"agent:{agent}"
+    m = _CONTEXT_COOCCUR_RE.search(text)
+    if m:
+        return m.group(1)
+    return None
+
+
+def _dedup_v14_candidates(cands: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Deduplicate candidates by case-insensitive player value, preserving order."""
+    seen: set[str] = set()
+    out: list[dict[str, str]] = []
+    for c in cands:
+        key = c["value"].lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def match_player_v14_text(
+    text: str,
+    player_lookup: dict[str, str],
+    team_lookup: dict[str, str],
+    source: str = "title",
+) -> list[dict[str, str]]:
+    """Apply v1.4 player/team matching rules (Patterns 1, 2, 3) to title or description text."""
+    if not text or not player_lookup:
+        return []
+
+    conf = "high" if source == "title" else "medium"
+    t_no_region = _REGION_TAG_RE.sub(" ", text)
+    t_no_opponent = _OPPONENT_PAREN_RE.sub(" ", t_no_region)
+    # Strip bracketed metadata (e.g. [ Bind - Neon ]) before ' - ' splitting so brackets aren't split
+    t_for_dash = _BRACKET_META_RE.sub(" ", t_no_opponent)
+
+    structural: list[dict[str, str]] = []
+
+    # Pattern 1: segment after ' - ' -> [team] + player or player
+    if " - " in t_for_dash:
+        for seg in t_for_dash.split(" - ")[1:]:
+            toks = [_clean_token_v14(x) for x in seg.strip().split() if _clean_token_v14(x)]
+            if not toks:
+                continue
+            matched_team: str | None = None
+            rest_idx = 0
+            for k in (3, 2, 1):
+                if len(toks) > k:
+                    cand_t = " ".join(toks[:k]).lower()
+                    if cand_t in team_lookup:
+                        matched_team = team_lookup[cand_t]
+                        rest_idx = k
+                        break
+            if matched_team and rest_idx < len(toks):
+                p, raw_p = normalize_player_token(toks[rest_idx], player_lookup)
+                if p and raw_p:
+                    structural.append(
+                        {
+                            "value": p,
+                            "confidence": conf,
+                            "evidence": f"v1.4:{source}_dash_team_player:{matched_team} {raw_p}",
+                            "stage": "stage1",
+                            "pattern": "pattern1",
+                        }
+                    )
+                    continue
+            p, raw_p = normalize_player_token(toks[0], player_lookup)
+            if p and raw_p and raw_p.lower() not in AGENT_OR_MAP_TERMS:
+                structural.append(
+                    {
+                        "value": p,
+                        "confidence": conf,
+                        "evidence": f"v1.4:{source}_dash_player:{raw_p}",
+                        "stage": "stage1",
+                        "pattern": "pattern1",
+                    }
+                )
+
+    # Pattern 2: team + player without hyphen anywhere in text
+    toks_all = [_clean_token_v14(x) for x in t_no_opponent.split() if _clean_token_v14(x)]
+    for i in range(len(toks_all)):
+        if i > 0 and toks_all[i - 1].lower().rstrip(".") in _PRECEDING_OPPONENT_WORDS:
+            continue
+        for k in (3, 2, 1):
+            if i + k < len(toks_all):
+                cand_t = " ".join(toks_all[i : i + k]).lower()
+                if cand_t in team_lookup:
+                    p, raw_p = normalize_player_token(toks_all[i + k], player_lookup)
+                    if p and raw_p:
+                        structural.append(
+                            {
+                                "value": p,
+                                "confidence": conf,
+                                "evidence": f"v1.4:{source}_team_player:{team_lookup[cand_t]} {raw_p}",
+                                "stage": "stage1",
+                                "pattern": "pattern2",
+                            }
+                        )
+                        break
+
+    if structural:
+        return _dedup_v14_candidates(structural)
+
+    # Pattern 3: standalone player name (common-word collisions require co-occurring context)
+    solo: list[dict[str, str]] = []
+    ctx = _extract_cooccur_context(t_no_region)
+    for i, tok in enumerate(toks_all):
+        if i > 0 and toks_all[i - 1].lower().rstrip(".") in _PRECEDING_OPPONENT_WORDS:
+            continue
+        p, raw_p = normalize_player_token(tok, player_lookup)
+        if not p or not raw_p:
+            continue
+        low_raw = raw_p.lower()
+        low_canon = p.lower()
+        if low_raw in AGENT_OR_MAP_TERMS or low_canon in AGENT_OR_MAP_TERMS:
+            continue
+        if low_raw in COMMON_WORD_PLAYER_ALIASES or low_canon in COMMON_WORD_PLAYER_ALIASES:
+            if ctx:
+                solo.append(
+                    {
+                        "value": p,
+                        "confidence": conf,
+                        "evidence": f"v1.4:{source}_player_solo_context:{raw_p}(cooccur={ctx})",
+                        "stage": "stage1",
+                        "pattern": "pattern3_context",
+                    }
+                )
+            continue
+        solo.append(
+            {
+                "value": p,
+                "confidence": conf,
+                "evidence": f"v1.4:{source}_player_solo:{raw_p}",
+                "stage": "stage1",
+                "pattern": "pattern3",
+            }
+        )
+    return _dedup_v14_candidates(solo)
+
+
 def identify_videos(
     videos: list[dict[str, Any]],
     patch_table_path: Path,
     pending_vision_path: Path | None = None,
     use_ocr: bool = True,
     player_handles_path: Path | None = None,
+    players_path: Path = Path("players.yaml"),
+    teams_path: Path = Path("teams.yaml"),
 ) -> list[dict[str, Any]]:
     """Run full identification pipeline (Stage 1 + optional Vision + Fusion) on videos."""
     patch_table = load_patch_table(patch_table_path)
     vision_available = has_vision_api_key()
     handles_map = load_player_handles(player_handles_path) if player_handles_path else {}
+    player_lookup = load_players_dictionary(players_path)["lookup"]
+    team_lookup = load_teams_dictionary(teams_path)["lookup"]
 
     pre_player_rows: list[dict[str, Any]] = []
     for v in videos:
@@ -661,6 +848,16 @@ def identify_videos(
                 }
             )
         else:
+            v14_title_cands = match_player_v14_text(
+                title, player_lookup, team_lookup, source="title"
+            )
+            player_cands.extend(v14_title_cands)
+            if not v14_title_cands and description:
+                player_cands.extend(
+                    match_player_v14_text(
+                        description, player_lookup, team_lookup, source="description"
+                    )
+                )
             player_cands.extend(
                 _identify_field_from_texts(
                     title, description, ocr_text, PLAYER_ALIASES, chapters_text=chapters_text
@@ -1174,4 +1371,207 @@ def apply_vision_stages_to_db(
         "stage2_added": dict(stage2_added),
         "stage3_added": dict(stage3_added),
         "resolved_conflicts": resolved_conflicts,
+    }
+
+
+def apply_v14_players_to_db(
+    db_path: Path,
+    raw_cache_path: Path = Path("raw_videos.json"),
+    players_path: Path = Path("players.yaml"),
+    teams_path: Path = Path("teams.yaml"),
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Re-identify players across all DB videos using v1.4 players.yaml & teams.yaml rules."""
+    import sqlite3
+    from valorant_vod_db.db import init_db, upsert_videos
+
+    init_db(db_path)
+    player_lookup = load_players_dictionary(players_path)["lookup"]
+    team_lookup = load_teams_dictionary(teams_path)["lookup"]
+    raw_cache: dict[str, Any] = (
+        json.loads(raw_cache_path.read_text(encoding="utf-8"))
+        if raw_cache_path.exists()
+        else {}
+    )
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        db_rows = [dict(r) for r in conn.execute("SELECT * FROM videos").fetchall()]
+
+    for r in db_rows:
+        bid = r["video_id"].split("#")[0]
+        meta = raw_cache.get(bid, {})
+        if not r.get("description"):
+            r["description"] = meta.get("description") or ""
+
+    before_identified = sum(1 for r in db_rows if r["player"] != "unknown")
+    newly_identified: list[dict[str, Any]] = []
+    still_unknown: list[dict[str, Any]] = []
+    overwrites: list[dict[str, Any]] = []
+    conflicts: list[dict[str, Any]] = []
+    updated_rows: list[dict[str, Any]] = []
+
+    for r in db_rows:
+        vid = r["video_id"]
+        title = r["title"] or ""
+        desc = r.get("description") or ""
+        old_player = r["player"]
+        conf = json.loads(r["confidence_json"])
+        ev = json.loads(r["source_evidence"])
+        old_conf = conf.get("player", "none")
+        old_ev = str(ev.get("player", ""))
+        prev_stages = dict(ev.get("stages") or {})
+        old_stage = prev_stages.get("player", "baseline")
+
+        # Protect channel_fixed_player and Stage 2 Vision-confirmed players
+        is_protected = (
+            old_player != "unknown"
+            and (old_stage == "stage2" or "channel_fixed_player:" in old_ev)
+        )
+
+        title_cands = match_player_v14_text(title, player_lookup, team_lookup, source="title")
+        desc_cands = (
+            match_player_v14_text(desc, player_lookup, team_lookup, source="description")
+            if not title_cands and desc
+            else []
+        )
+        cands = title_cands or desc_cands
+
+        new_player = old_player
+        new_conf = old_conf
+        new_ev_str = old_ev
+        new_stage = old_stage
+        ev_conflicts = dict(ev.get("conflicts") or {})
+
+        if old_player == "unknown":
+            if not cands:
+                still_unknown.append(
+                    {
+                        "video_id": vid,
+                        "title": title,
+                        "channel": r.get("channel", ""),
+                        "reason": "no_match_in_players_yaml",
+                    }
+                )
+            else:
+                distinct = {c["value"].lower() for c in cands}
+                # If multiple distinct candidates in description (medium) or solo title, conflict
+                if len(distinct) > 1 and cands[0].get("pattern") not in ("pattern1", "pattern2"):
+                    conflict_entry = {
+                        "video_id": vid,
+                        "title": title,
+                        "existing_player": old_player,
+                        "existing_conf": old_conf,
+                        "existing_evidence": old_ev,
+                        "v14_candidates": cands,
+                    }
+                    conflicts.append(conflict_entry)
+                    ev_conflicts["player"] = {"candidates": cands}
+                    still_unknown.append(
+                        {
+                            "video_id": vid,
+                            "title": title,
+                            "channel": r.get("channel", ""),
+                            "reason": "ambiguous_multiple_candidates",
+                        }
+                    )
+                else:
+                    winner = cands[0]
+                    new_player = winner["value"]
+                    new_conf = winner["confidence"]
+                    new_ev_str = winner["evidence"]
+                    new_stage = "stage1"
+                    newly_identified.append(
+                        {
+                            "video_id": vid,
+                            "title": title,
+                            "channel": r.get("channel", ""),
+                            "player": new_player,
+                            "confidence": new_conf,
+                            "evidence": new_ev_str,
+                            "pattern": winner.get("pattern", ""),
+                        }
+                    )
+        elif not is_protected and cands:
+            winner = cands[0]
+            if winner["value"].lower() != old_player.lower() and winner["confidence"] == "high":
+                is_canonical_equiv = (
+                    (old_player.lower(), winner["value"].lower())
+                    in {("cryo", "cryocells"), ("ion", "ion2x")}
+                )
+                if (
+                    old_conf != "high"
+                    or winner.get("pattern") in ("pattern1", "pattern2")
+                    or is_canonical_equiv
+                ):
+                    overwrites.append(
+                        {
+                            "video_id": vid,
+                            "title": title,
+                            "old_player": old_player,
+                            "old_conf": old_conf,
+                            "old_evidence": old_ev,
+                            "new_player": winner["value"],
+                            "new_conf": winner["confidence"],
+                            "new_evidence": winner["evidence"],
+                        }
+                    )
+                    new_player = winner["value"]
+                    new_conf = winner["confidence"]
+                    new_ev_str = winner["evidence"]
+                    new_stage = "stage1"
+                else:
+                    # High vs high solo disagreement (e.g. duo title) -> keep existing and record conflict
+                    conflict_entry = {
+                        "video_id": vid,
+                        "title": title,
+                        "existing_player": old_player,
+                        "existing_conf": old_conf,
+                        "existing_evidence": old_ev,
+                        "v14_candidates": cands,
+                    }
+                    conflicts.append(conflict_entry)
+                    ev_conflicts["player"] = {
+                        "existing": {
+                            "value": old_player,
+                            "confidence": old_conf,
+                            "evidence": old_ev,
+                        },
+                        "candidates": cands,
+                    }
+
+        if new_player != old_player or "player" in ev_conflicts:
+            new_confs = dict(conf)
+            new_confs["player"] = new_conf
+            new_ev = dict(ev)
+            new_ev["player"] = new_ev_str
+            prev_stages["player"] = new_stage
+            new_ev["stages"] = prev_stages
+            if ev_conflicts:
+                new_ev["conflicts"] = ev_conflicts
+            updated_rows.append(
+                {
+                    **r,
+                    "player": new_player,
+                    "confidence_json": json.dumps(new_confs, ensure_ascii=False),
+                    "source_evidence": json.dumps(new_ev, ensure_ascii=False),
+                }
+            )
+
+    if not dry_run and updated_rows:
+        upsert_videos(db_path, updated_rows)
+
+    total = len(db_rows)
+    after_identified = before_identified + len(newly_identified)
+    return {
+        "total_videos": total,
+        "before_identified": before_identified,
+        "before_rate_pct": round(before_identified / total * 100, 1) if total else 0.0,
+        "after_identified": after_identified,
+        "after_rate_pct": round(after_identified / total * 100, 1) if total else 0.0,
+        "newly_identified": newly_identified,
+        "still_unknown": still_unknown,
+        "overwrites": overwrites,
+        "conflicts": conflicts,
+        "updated_rows_count": len(updated_rows),
     }

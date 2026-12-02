@@ -1,0 +1,238 @@
+# Valorant ランクVOD検索DB — チーム辞書ドラフト (v1.4 調査成果物)
+# 範囲: 2025〜2026シーズン VCT 国際リーグ（Americas / EMEA / Pacific / China）全チーム＋SPEC指定・元Tier1参照チーム
+#
+# 取得元URL (Sources):
+# - https://liquipedia.net/valorant/VCT/2025/Americas_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/Americas_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/Americas_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/Americas_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2026/Americas_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2026/Americas_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2025/EMEA_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/EMEA_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/EMEA_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/EMEA/Kickoff
+# - https://liquipedia.net/valorant/VCT/2026/EMEA/Stage_1
+# - https://liquipedia.net/valorant/VCT/2026/EMEA/Stage_2
+# - https://liquipedia.net/valorant/VCT/2025/Pacific_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/Pacific_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/Pacific_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/China_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/China_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/China_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/China_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2026/China_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2026/China_League/Stage_2
+# - https://liquipedia.net/valorant/VALORANT_Champions_Tour/2026/Partnered_Teams
+# - https://liquipedia.net/valorant/MURASH_GAMING
+# - https://liquipedia.net/valorant/FENNEL
+# - https://liquipedia.net/valorant/S2G_Esports
+# - https://www.vlr.gg/
+
+teams:
+  # === VCT Americas (2025–2026 Tier1: 13チーム) ===
+  - name: "Sentinels"
+    abbr: "SEN"
+    aliases: ["SEN", "Sentinels"]
+  - name: "G2 Esports"
+    abbr: "G2"
+    aliases: ["G2"]
+  - name: "Cloud9"
+    abbr: "C9"
+    aliases: ["C9", "Cloud 9"]
+  - name: "100 Thieves"
+    abbr: "100T"
+    aliases: ["100T", "100Thieves"]
+  - name: "NRG"
+    abbr: "NRG"
+    aliases: ["NRG Esports"]
+  - name: "LOUD"
+    abbr: "LOUD"
+    aliases: ["LLL"]
+  - name: "FURIA"
+    abbr: "FUR"
+    aliases: ["FUR", "FURIA Esports"]
+  - name: "KRÜ Esports"
+    abbr: "KRU"
+    aliases: ["KRU", "KRÜ", "KRU Esports"]
+  - name: "Leviatán"
+    abbr: "LEV"
+    aliases: ["LEV", "Leviatan", "Leviatan Esports"]
+  - name: "MIBR"
+    abbr: "MIBR"
+    aliases: ["Made in Brazil"]
+  - name: "Evil Geniuses"
+    abbr: "EG"
+    aliases: ["EG"]
+  - name: "2Game Esports"
+    abbr: "2G"
+    aliases: ["2G", "2GAME", "2GAME Esports"]
+  - name: "ENVY"
+    abbr: "NV"
+    aliases: ["NV", "Envy", "Team Envy"]
+
+  # === VCT EMEA (2025–2026 Tier1: 15チーム) ===
+  - name: "Fnatic"
+    abbr: "FNC"
+    aliases: ["FNC"]
+  - name: "Team Liquid"
+    abbr: "TL"
+    aliases: ["TL", "LIQUID", "Liquid"]
+  - name: "Team Heretics"
+    abbr: "TH"
+    aliases: ["TH", "Heretics"]
+  - name: "Team Vitality"
+    abbr: "VIT"
+    aliases: ["VIT", "Vitality"]
+  - name: "FUT Esports"
+    abbr: "FUT"
+    aliases: ["FUT", "Futbolist"]
+  - name: "BBL Esports"
+    abbr: "BBL"
+    aliases: ["BBL"]
+  - name: "Karmine Corp"
+    abbr: "KC"
+    aliases: ["KC", "KCorp"]
+  - name: "Gentle Mates"
+    abbr: "M8"
+    aliases: ["M8", "M8s", "GentleMates"]
+  - name: "Natus Vincere"
+    abbr: "NAVI"
+    aliases: ["NAVI", "NaVi", "Na'Vi"]
+  - name: "GIANTX"
+    abbr: "GX"
+    aliases: ["GX", "Giants", "GiantX"]
+  - name: "KOI"
+    abbr: "KOI"
+    aliases: ["MKOI", "Movistar KOI"]
+  - name: "Apeks"
+    abbr: "APK"
+    aliases: ["APK"]
+  - name: "PCIFIC Esports"
+    abbr: "PCIFIC"
+    aliases: ["PCF", "BBL PCIFIC", "PCIFIC"]
+  - name: "ULF Esports"
+    abbr: "ULF"
+    aliases: ["ULF"]
+  - name: "Eternal Fire"
+    abbr: "EF"
+    aliases: ["EF"]
+
+  # === VCT Pacific (2025–2026 Tier1: 14チーム) ===
+  - name: "DRX"
+    abbr: "DRX"
+    aliases: ["Kiwoom DRX", "Vision Strikers"]
+  - name: "Gen.G Esports"
+    abbr: "GEN"
+    aliases: ["GEN", "Gen.G", "GenG"]
+  - name: "T1"
+    abbr: "T1"
+    aliases: []
+  - name: "Paper Rex"
+    abbr: "PRX"
+    aliases: ["PRX", "PPRX"]
+  - name: "ZETA DIVISION"
+    abbr: "ZETA"
+    aliases: ["ZETA", "Zeta"]
+  - name: "DetonatioN FocusMe"
+    abbr: "DFM"
+    aliases: ["DFM", "DetonatioN"]
+  - name: "Rex Regum Qeon"
+    abbr: "RRQ"
+    aliases: ["RRQ"]
+  - name: "Team Secret"
+    abbr: "TS"
+    aliases: ["TS", "Secret", "Team Secret x BOOM Esports"]
+  - name: "Global Esports"
+    abbr: "GE"
+    aliases: ["GE"]
+  - name: "Talon Esports"
+    abbr: "TLN"
+    aliases: ["TLN", "TALON", "Talon"]
+  - name: "Nongshim RedForce"
+    abbr: "NS"
+    aliases: ["NS", "Nongshim", "Sin Prisa Gaming", "SPG"]
+  - name: "BOOM Esports"
+    abbr: "BME"
+    aliases: ["BME", "BOOM"]
+  - name: "FULL SENSE"
+    abbr: "FS"
+    aliases: ["FS", "Full Sense"]
+  - name: "VARREL"
+    abbr: "VL"
+    aliases: ["VL", "SLT Seongnam", "SLT"]
+
+  # === VCT China (2025–2026 Tier1: 12チーム) ===
+  - name: "EDward Gaming"
+    abbr: "EDG"
+    aliases: ["EDG"]
+  - name: "Bilibili Gaming"
+    abbr: "BLG"
+    aliases: ["BLG"]
+  - name: "FunPlus Phoenix"
+    abbr: "FPX"
+    aliases: ["FPX"]
+  - name: "Trace Esports"
+    abbr: "TE"
+    aliases: ["TE", "Trace"]
+  - name: "Dragon Ranger Gaming"
+    abbr: "DRG"
+    aliases: ["DRG"]
+  - name: "XLG Esports"
+    abbr: "XLG"
+    aliases: ["XLG", "Xi Lai Gaming"]
+  - name: "Wolves Esports"
+    abbr: "WOL"
+    aliases: ["WOL", "Wolves"]
+  - name: "JD Gaming"
+    abbr: "JDG"
+    aliases: ["JDG"]
+  - name: "All Gamers"
+    abbr: "AG"
+    aliases: ["AG"]
+  - name: "Nova Esports"
+    abbr: "NOVA"
+    aliases: ["NOVA", "Nova"]
+  - name: "Titan Esports Club"
+    abbr: "TEC"
+    aliases: ["TEC", "Titan"]
+  - name: "TYLOO"
+    abbr: "TYL"
+    aliases: ["TYL", "Tyloo"]
+
+  # === SPEC指定・Challengers / ランクVOD頻出チーム (3チーム) ===
+  - name: "MURASH GAMING"
+    abbr: "MRG"
+    aliases: ["MRG", "Murash Gaming", "Murash"]
+  - name: "FENNEL"
+    abbr: "FL"
+    aliases: ["FL", "FNL", "Fennel"]
+  - name: "S2G Esports"
+    abbr: "S2G"
+    aliases: ["S2G"]
+
+  # === 元Tier1選手参照用の主要過去チーム・Challengersチーム (8チーム) ===
+  - name: "OpTic Gaming"
+    abbr: "OPTC"
+    aliases: ["OPTC", "OpTic"]
+  - name: "TSM"
+    abbr: "TSM"
+    aliases: ["Team SoloMid"]
+  - name: "XSET"
+    abbr: "XSET"
+    aliases: []
+  - name: "Gambit Esports"
+    abbr: "GMB"
+    aliases: ["GMB", "M3 Champions", "M3C"]
+  - name: "Acend"
+    abbr: "ACE"
+    aliases: ["ACE"]
+  - name: "Bleed Esports"
+    abbr: "BLD"
+    aliases: ["BLD", "BLEED"]
+  - name: "XERXIA"
+    abbr: "XIA"
+    aliases: ["XIA"]
+  - name: "Fire Flux Esports"
+    abbr: "FF"
+    aliases: ["FF", "Fire Flux"]

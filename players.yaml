@@ -1,0 +1,1728 @@
+# Valorant ランクVOD検索DB — 選手辞書 (v1.4)
+# 範囲: 2025〜2026シーズン VCT 国際リーグ（Americas / EMEA / Pacific / China）全チーム所属選手＋元Tier1＋SPEC必須指定選手
+#
+# 取得元URL (Sources):
+# - https://liquipedia.net/valorant/VCT/2025/Americas_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/Americas_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/Americas_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/Americas_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2026/Americas_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2026/Americas_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2025/EMEA_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/EMEA_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/EMEA_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/EMEA/Kickoff
+# - https://liquipedia.net/valorant/VCT/2026/EMEA/Stage_1
+# - https://liquipedia.net/valorant/VCT/2026/EMEA/Stage_2
+# - https://liquipedia.net/valorant/VCT/2025/Pacific_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/Pacific_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/Pacific_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/China_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2025/China_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2025/China_League/Stage_2
+# - https://liquipedia.net/valorant/VCT/2026/China_League/Kickoff
+# - https://liquipedia.net/valorant/VCT/2026/China_League/Stage_1
+# - https://liquipedia.net/valorant/VCT/2026/China_League/Stage_2
+# - https://liquipedia.net/valorant/VALORANT_Champions_Tour/2026/Partnered_Teams
+# - https://liquipedia.net/valorant/Sentinels
+# - https://liquipedia.net/valorant/Fnatic
+# - https://liquipedia.net/valorant/DRX
+# - https://liquipedia.net/valorant/EDward_Gaming
+# - https://liquipedia.net/valorant/MURASH_GAMING
+# - https://liquipedia.net/valorant/FENNEL
+# - https://liquipedia.net/valorant/S2G_Esports
+# - https://www.vlr.gg/
+# - https://www.twitch.tv/nikku_vlrt
+
+players:
+  # === 1. VCT Americas (2025–2026 Tier1) ===
+  # Sentinels
+  - canonical: "johnqt"
+    aliases: ["johnqtcs"]
+    team: "Sentinels"
+    tier: "Tier1"
+  - canonical: "zekken"
+    aliases: ["zekkenval"]
+    team: "Sentinels"
+    tier: "Tier1" # 2025 SEN / 2026 MIBR
+  - canonical: "Zellsis"
+    aliases: ["zellsis"]
+    team: "Sentinels"
+    tier: "Tier1" # 2025 SEN / 2026 C9->SEN
+  - canonical: "N4RRATE"
+    aliases: ["n4rrate", "Narrate"]
+    team: "Karmine Corp"
+    tier: "Tier1" # 2025–2026 SEN / 2026 KC
+  - canonical: "cortezia"
+    aliases: ["Cortezia"]
+    team: "Sentinels"
+    tier: "Tier1" # 2025 MIBR / 2026 SEN
+  - canonical: "Kyu"
+    aliases: ["kyu"]
+    team: "Sentinels"
+    tier: "Tier1"
+  - canonical: "reduxx"
+    aliases: ["Reduxx"]
+    team: "Sentinels"
+    tier: "Tier1"
+  - canonical: "OXY"
+    aliases: ["Oxy", "oxy", "lftoxy"]
+    team: "Sentinels"
+    tier: "Tier1" # 2025–2026 C9 / Nov 2026 SEN
+  - canonical: "brawk"
+    aliases: ["BRAWK", "Brawk"]
+    team: "Sentinels"
+    tier: "Tier1" # 2025–2026 NRG / Nov 2026 SEN
+  - canonical: "canezerra"
+    aliases: ["Canezerra", "CANEZERRA"]
+    team: "Sentinels"
+    tier: "Tier1" # ENVY / Nov 2026 SEN
+  - canonical: "keiko"
+    aliases: ["Keiko", "KEIKO"]
+    team: "Sentinels"
+    tier: "Tier1" # 2025 TL / 2026 NRG / Nov 2026 SEN
+
+  # G2 Esports
+  - canonical: "valyn"
+    aliases: ["Valyn"]
+    team: "Fnatic"
+    tier: "Tier1" # 2025–2026 G2 / Nov 2026 FNC
+  - canonical: "JonahP"
+    aliases: ["jonahp"]
+    team: "G2 Esports"
+    tier: "Tier1"
+  - canonical: "trent"
+    aliases: ["Trent"]
+    team: "G2 Esports"
+    tier: "Tier1"
+  - canonical: "leaf"
+    aliases: ["Leaf"]
+    team: "G2 Esports"
+    tier: "Tier1"
+  - canonical: "jawgemo"
+    aliases: ["Jawgemo"]
+    team: "Team Vitality"
+    tier: "Tier1" # 2025–2026 G2 / Late 2026 VIT
+  - canonical: "babybay"
+    aliases: ["Babybay"]
+    team: "G2 Esports"
+    tier: "Tier1"
+
+  # Cloud9
+  - canonical: "Xeppaa"
+    aliases: ["xeppaa"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "mitch"
+    aliases: ["Mitch"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "v1c"
+    aliases: ["V1c"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "neT"
+    aliases: ["net", "Net"]
+    team: "GIANTX"
+    tier: "Tier1" # 2025 C9 / 2026 GX
+  - canonical: "vanity"
+    aliases: ["Vanity"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "moose"
+    aliases: ["Moose"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "Jackk"
+    aliases: ["jackk"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "Notexxd"
+    aliases: ["notexxd"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "FireBallOps"
+    aliases: ["fireballops"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "GLYPH"
+    aliases: ["Glyph", "glyph"]
+    team: "Cloud9"
+    tier: "Tier1" # 2026 M8 / Nov 2026 C9
+  - canonical: "alym"
+    aliases: ["Alym"]
+    team: "Cloud9"
+    tier: "Tier1"
+  - canonical: "Derrek"
+    aliases: ["DERREK", "derrek"]
+    team: "Cloud9"
+    tier: "Tier1" # 2025 EG / Nov 2026 C9 (SPEC必須)
+  - canonical: "nightz"
+    aliases: ["Nightz1x", "nightz1x", "Nightz"]
+    team: "Cloud9"
+    tier: "Tier1" # Cubert Academy / Nov 2026 C9 (SPEC必須)
+
+  # 100 Thieves
+  - canonical: "Asuna"
+    aliases: ["asuna", "Asunaweeb"]
+    team: "100 Thieves"
+    tier: "Tier1"
+  - canonical: "Cryocells"
+    aliases: ["Cryo", "cryo", "cryocells"]
+    team: "100 Thieves"
+    tier: "Tier1"
+  - canonical: "Boostio"
+    aliases: ["boostio"]
+    team: "100 Thieves"
+    tier: "Tier1"
+  - canonical: "eeiu"
+    aliases: ["Eeiu"]
+    team: "100 Thieves"
+    tier: "Tier1"
+  - canonical: "Zander"
+    aliases: ["ZANDERFPS", "zander", "zanderfps"]
+    team: "100 Thieves"
+    tier: "Tier1" # 2025 100T (SPEC必須)
+  - canonical: "kess"
+    aliases: ["Kess"]
+    team: "100 Thieves"
+    tier: "Tier1"
+  - canonical: "bang"
+    aliases: ["Bang", "bangzerra"]
+    team: "100 Thieves"
+    tier: "Tier1" # 2025 SEN / 2026 100T
+  - canonical: "Timotino"
+    aliases: ["timotino"]
+    team: "100 Thieves"
+    tier: "Tier1"
+  - canonical: "vora"
+    aliases: ["Vora"]
+    team: "100 Thieves"
+    tier: "Tier1"
+
+  # NRG
+  - canonical: "Ethan"
+    aliases: ["ethan"]
+    team: "NRG"
+    tier: "Tier1"
+  - canonical: "s0m"
+    aliases: ["s0mcs", "som"]
+    team: "NRG"
+    tier: "Tier1"
+  - canonical: "mada"
+    aliases: ["Mada"]
+    team: "NRG"
+    tier: "Tier1"
+  - canonical: "skuba"
+    aliases: ["SKUBA", "Skuba"]
+    team: "NRG"
+    tier: "Tier1"
+
+  # LOUD
+  - canonical: "cauanzin"
+    aliases: ["Cauanzin"]
+    team: "LOUD"
+    tier: "Tier1"
+  - canonical: "pANcada"
+    aliases: ["pancada", "pANCADA"]
+    team: "LOUD"
+    tier: "Tier1"
+  - canonical: "tuyz"
+    aliases: ["Tuyz"]
+    team: "LOUD"
+    tier: "Tier1"
+  - canonical: "v1nny"
+    aliases: ["V1nny"]
+    team: "LOUD"
+    tier: "Tier1"
+  - canonical: "RobbieBk"
+    aliases: ["robbiebk"]
+    team: "LOUD"
+    tier: "Tier1" # 2025 M8->LOUD
+  - canonical: "Virtyy"
+    aliases: ["virtyy"]
+    team: "LOUD"
+    tier: "Tier1"
+  - canonical: "Darker"
+    aliases: ["darker"]
+    team: "LOUD"
+    tier: "Tier1"
+  - canonical: "DaviH"
+    aliases: ["davih"]
+    team: "LOUD"
+    tier: "Tier1"
+
+  # FURIA
+  - canonical: "mwzera"
+    aliases: ["Mwzera"]
+    team: "FURIA"
+    tier: "Tier1"
+  - canonical: "khalil"
+    aliases: ["Khalil"]
+    team: "FURIA"
+    tier: "Tier1"
+  - canonical: "havoc"
+    aliases: ["Havoc"]
+    team: "FURIA"
+    tier: "Tier1"
+  - canonical: "artziN"
+    aliases: ["artzin", "Artzin"]
+    team: "FURIA"
+    tier: "Tier1" # 2025 MIBR / 2026 FURIA
+  - canonical: "Basic"
+    aliases: ["basic"]
+    team: "FURIA"
+    tier: "Tier1"
+  - canonical: "Shyy"
+    aliases: ["shyy"]
+    team: "FURIA"
+    tier: "Tier1" # 2025 KRU / 2026 FURIA
+  - canonical: "koalanoob"
+    aliases: ["Koalanoob"]
+    team: "FURIA"
+    tier: "Tier1" # 2025 NAVI / 2026 FURIA
+  - canonical: "C0M"
+    aliases: ["c0m", "C0m"]
+    team: "FURIA"
+    tier: "Tier1" # 2025 LEV / 2026 EG->FURIA
+  - canonical: "penny"
+    aliases: ["Penny"]
+    team: "FURIA"
+    tier: "Tier1" # 2025 Apeks / FURIA
+
+  # KRÜ Esports
+  - canonical: "keznit"
+    aliases: ["keznitdeuS", "Keznit"]
+    team: "KRÜ Esports"
+    tier: "Tier1" # 2025 KRU / 2026 ENVY
+  - canonical: "Melser"
+    aliases: ["melser"]
+    team: "KRÜ Esports"
+    tier: "Tier1"
+  - canonical: "adverso"
+    aliases: ["Adverso"]
+    team: "KRÜ Esports"
+    tier: "Tier1"
+  - canonical: "Dantedeu5"
+    aliases: ["dantedeu5", "Dantedeus"]
+    team: "KRÜ Esports"
+    tier: "Tier1"
+  - canonical: "mta"
+    aliases: ["MTA"]
+    team: "KRÜ Esports"
+    tier: "Tier1"
+  - canonical: "Less"
+    aliases: ["less"]
+    team: "KRÜ Esports"
+    tier: "Tier1" # 2025 VIT / 2026 KRU
+
+  # Leviatán
+  - canonical: "kiNgg"
+    aliases: ["kingg", "Kingg"]
+    team: "Leviatán"
+    tier: "Tier1"
+  - canonical: "Demon1"
+    aliases: ["demon1"]
+    team: "Leviatán"
+    tier: "Tier1"
+  - canonical: "tex"
+    aliases: ["Tex"]
+    team: "MIBR"
+    tier: "Tier1" # 2025 LEV / 2025–2026 MIBR
+  - canonical: "nataNk"
+    aliases: ["natank", "Natank"]
+    team: "Leviatán"
+    tier: "Tier1" # 2025 LEV / KOI
+  - canonical: "Sato"
+    aliases: ["sato", "anao_sato"]
+    team: "Leviatán"
+    tier: "Tier1"
+  - canonical: "blowz"
+    aliases: ["Blowz"]
+    team: "Leviatán"
+    tier: "Tier1"
+  - canonical: "Neon"
+    aliases: ["neon"]
+    team: "Leviatán"
+    tier: "Tier1" # 注意: エージェント名と同形（アルゼンチン選手 Bruno Rodríguez）
+  - canonical: "spikeziN"
+    aliases: ["Sp1ke", "spikezin", "Spikezin"]
+    team: "Leviatán"
+    tier: "Tier1" # 2025 2G / 2025–2026 LEV
+  - canonical: "erde"
+    aliases: ["Erde"]
+    team: "Leviatán"
+    tier: "Tier1" # 2026 LOUD / LEV
+  - canonical: "lukxo"
+    aliases: ["Lukxo", "luk"]
+    team: "Leviatán"
+    tier: "Tier1" # 2025–2026 LOUD / LEV
+
+  # MIBR
+  - canonical: "aspas"
+    aliases: ["Aspas", "aspaszin"]
+    team: "MIBR"
+    tier: "Tier1"
+  - canonical: "nzr"
+    aliases: ["Nozwerr", "nozwerr"]
+    team: "MIBR"
+    tier: "Tier1"
+  - canonical: "Verno"
+    aliases: ["verno", "vernofps"]
+    team: "MIBR"
+    tier: "Tier1" # 2025 NRG->MIBR
+  - canonical: "Mazino"
+    aliases: ["mazino"]
+    team: "MIBR"
+    tier: "Tier1" # 2025 KRU / 2025–2026 MIBR
+
+  # Evil Geniuses
+  - canonical: "yay"
+    aliases: ["Yay", "yayster", "Yayster"]
+    team: "Evil Geniuses"
+    tier: "Tier1"
+  - canonical: "icy"
+    aliases: ["Icy"]
+    team: "Evil Geniuses"
+    tier: "Tier1"
+  - canonical: "NaturE"
+    aliases: ["nature", "Nature"]
+    team: "Evil Geniuses"
+    tier: "Tier1"
+  - canonical: "supamen"
+    aliases: ["Supamen"]
+    team: "Evil Geniuses"
+    tier: "Tier1"
+  - canonical: "dgzin"
+    aliases: ["DGZIN", "Dgzin"]
+    team: "Evil Geniuses"
+    tier: "Tier1" # 2025 LOUD / 2026 EG (SPEC必須)
+  - canonical: "bao"
+    aliases: ["Bao"]
+    team: "Evil Geniuses"
+    tier: "Tier1"
+  - canonical: "Okeanos"
+    aliases: ["okeanos"]
+    team: "Evil Geniuses"
+    tier: "Tier1" # 2025 LEV / 2026 EG
+
+  # 2Game Esports
+  - canonical: "pryze"
+    aliases: ["pryzee", "Pryze"]
+    team: "2Game Esports"
+    tier: "Tier1"
+  - canonical: "askia"
+    aliases: ["Askia"]
+    team: "2Game Esports"
+    tier: "Tier1"
+  - canonical: "frz"
+    aliases: ["Frz"]
+    team: "2Game Esports"
+    tier: "Tier1"
+  - canonical: "gobera"
+    aliases: ["Gobera"]
+    team: "2Game Esports"
+    tier: "Tier1"
+  - canonical: "xenom"
+    aliases: ["Xenom"]
+    team: "2Game Esports"
+    tier: "Tier1" # 2025 MIBR / 2026 2G
+  - canonical: "prozin"
+    aliases: ["Prozin"]
+    team: "2Game Esports"
+    tier: "Tier1"
+  - canonical: "Zanatsu"
+    aliases: ["zanatsu"]
+    team: "2Game Esports"
+    tier: "Tier1"
+
+  # ENVY
+  - canonical: "Eggster"
+    aliases: ["Eggsterr", "EGGSTER", "eggster", "eggsterr"]
+    team: "ENVY"
+    tier: "Tier1" # (SPEC必須)
+  - canonical: "P0PPIN"
+    aliases: ["p0ppin", "Poppin"]
+    team: "ENVY"
+    tier: "Tier1"
+  - canonical: "Inspire"
+    aliases: ["inspire", "BabyJ"]
+    team: "ENVY"
+    tier: "Tier1"
+  - canonical: "ion2x"
+    aliases: ["Ion", "ION2X", "ion"]
+    team: "ENVY"
+    tier: "Tier1"
+  - canonical: "Rossy"
+    aliases: ["rossy"]
+    team: "ENVY"
+    tier: "Tier1"
+  - canonical: "Paincakes"
+    aliases: ["paincakes"]
+    team: "ENVY"
+    tier: "Tier1"
+
+  # === 2. VCT EMEA (2025–2026 Tier1) ===
+  # Fnatic
+  - canonical: "kaajak"
+    aliases: ["Kaajak"]
+    team: "Fnatic"
+    tier: "Tier1"
+  - canonical: "Cloud"
+    aliases: ["cloud"]
+    team: "Fnatic"
+    tier: "Tier1" # 2025 GX / 2025–2026 FNC
+  - canonical: "marteen"
+    aliases: ["Marteen"]
+    team: "Fnatic"
+    tier: "Tier1" # 2025 KC / 2026 M8 / Nov 2026 FNC
+  - canonical: "Minny"
+    aliases: ["minny"]
+    team: "Fnatic"
+    tier: "Tier1" # 2025–2026 M8 / Nov 2026 FNC
+
+  # Team Liquid
+  - canonical: "nAts"
+    aliases: ["nats", "Nats"]
+    team: "Team Liquid"
+    tier: "Tier1"
+  - canonical: "kamo"
+    aliases: ["Kamo"]
+    team: "Team Liquid"
+    tier: "Tier1"
+  - canonical: "paTiTek"
+    aliases: ["patitek", "Patitek"]
+    team: "Team Liquid"
+    tier: "Tier1"
+  - canonical: "purp0"
+    aliases: ["Purp0"]
+    team: "Team Liquid"
+    tier: "Tier1" # 2025 GX / 2026 TL
+  - canonical: "wayne"
+    aliases: ["Wayne"]
+    team: "Team Liquid"
+    tier: "Tier1"
+  - canonical: "GSR"
+    aliases: ["gsr"]
+    team: "Team Liquid"
+    tier: "Tier1"
+
+  # Team Heretics
+  - canonical: "benjyfishy"
+    aliases: ["Benjyfishy"]
+    team: "Team Heretics"
+    tier: "Tier1"
+  - canonical: "RieNs"
+    aliases: ["riens", "Riens"]
+    team: "Team Heretics"
+    tier: "Tier1"
+  - canonical: "Boo"
+    aliases: ["boo"]
+    team: "Team Heretics"
+    tier: "Tier1"
+  - canonical: "Wo0t"
+    aliases: ["wo0t", "Woot", "wootvl"]
+    team: "Team Heretics"
+    tier: "Tier1"
+  - canonical: "MiniBoo"
+    aliases: ["miniboo", "Miniboo"]
+    team: "Team Heretics"
+    tier: "Tier1"
+  - canonical: "Koshmaras"
+    aliases: ["koshmaras"]
+    team: "Team Heretics"
+    tier: "Tier1"
+
+  # Team Vitality
+  - canonical: "Sayf"
+    aliases: ["sayf"]
+    team: "Team Vitality"
+    tier: "Tier1"
+  - canonical: "Derke"
+    aliases: ["derke"]
+    team: "Team Vitality"
+    tier: "Tier1"
+  - canonical: "trexx"
+    aliases: ["Trexx"]
+    team: "Team Vitality"
+    tier: "Tier1" # 2025 VIT / TL
+  - canonical: "Kicks"
+    aliases: ["kicks"]
+    team: "Team Vitality"
+    tier: "Tier1"
+  - canonical: "Chronicle"
+    aliases: ["chronicle"]
+    team: "Team Vitality"
+    tier: "Tier1" # ex-FNC / 2026 VIT
+  - canonical: "Jamppi"
+    aliases: ["JAMPPI", "jamppi"]
+    team: "Team Vitality"
+    tier: "Tier1" # ex-TL / 2025 BBL / 2026 VIT (SPEC必須)
+  - canonical: "PROFEK"
+    aliases: ["profek", "Profek"]
+    team: "Team Vitality"
+    tier: "Tier1" # 2025 BBL / 2026 VIT
+  - canonical: "Sayonara"
+    aliases: ["sayonara"]
+    team: "Team Vitality"
+    tier: "Tier1"
+
+  # FUT Esports
+  - canonical: "qRaxs"
+    aliases: ["qraxs"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "MrFaliN"
+    aliases: ["mrfalin", "MrFalin"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "ATA_KAPTAN"
+    aliases: ["ATA KAPTAN", "atakaptan"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "xeus"
+    aliases: ["Xeus"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "yetujey"
+    aliases: ["Yetujey"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "KROSTALY"
+    aliases: ["krostaly"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "baha"
+    aliases: ["Baha"]
+    team: "FUT Esports"
+    tier: "Tier1"
+  - canonical: "s0pp"
+    aliases: ["S0pp"]
+    team: "FUT Esports"
+    tier: "Tier1" # 2026 ULF / FUT
+
+  # BBL Esports
+  - canonical: "chiwa"
+    aliases: ["Chiwa"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "Rosé"
+    aliases: ["Rose", "rose"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "Lar0k"
+    aliases: ["lar0k", "Larok"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "Loita"
+    aliases: ["loita"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "lovers rock"
+    aliases: ["umu7", "Lovers Rock"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "Crewen"
+    aliases: ["crewen"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "oroni"
+    aliases: ["Oroni"]
+    team: "BBL Esports"
+    tier: "Tier1"
+  - canonical: "ComeBack"
+    aliases: ["comeback", "ComeBackFPS"]
+    team: "BBL Esports"
+    tier: "Tier1" # 2025 M8 / 2026 BBL (SPEC必須)
+
+  # Karmine Corp
+  - canonical: "saadhak"
+    aliases: ["Saadhak"]
+    team: "Karmine Corp"
+    tier: "Tier1"
+  - canonical: "Elite"
+    aliases: ["elite"]
+    team: "Karmine Corp"
+    tier: "Tier1"
+  - canonical: "avez"
+    aliases: ["Avez"]
+    team: "Karmine Corp"
+    tier: "Tier1"
+  - canonical: "SUYGETSU"
+    aliases: ["suygetsu", "Suygetsu"]
+    team: "Karmine Corp"
+    tier: "Tier1"
+  - canonical: "LewN"
+    aliases: ["lewn", "Lewn"]
+    team: "Karmine Corp"
+    tier: "Tier1" # 2025 BBL / 2026 KC
+  - canonical: "dos9"
+    aliases: ["Dos9"]
+    team: "Karmine Corp"
+    tier: "Tier1" # 2025 BME / 2026 KC
+  - canonical: "sheydos"
+    aliases: ["Sheydos"]
+    team: "Karmine Corp"
+    tier: "Tier1" # 2025 KOI / 2026 KC
+
+  # Gentle Mates
+  - canonical: "Boaster"
+    aliases: ["boaster", "officialboaster"]
+    team: "Gentle Mates"
+    tier: "Tier1" # 2025–2026 FNC / Nov 2026 M8
+  - canonical: "Alfajer"
+    aliases: ["alfajer"]
+    team: "Gentle Mates"
+    tier: "Tier1" # 2025–2026 FNC / Nov 2026 M8
+  - canonical: "Ruxic"
+    aliases: ["ruxic", "RuxicVLR", "ruxicfps"]
+    team: "Gentle Mates"
+    tier: "Tier1" # 2025–2026 NAVI / Nov 2026 M8 (SPEC必須)
+  - canonical: "Magnum"
+    aliases: ["magnum"]
+    team: "Gentle Mates"
+    tier: "Tier1" # 2025 BBL / Nov 2026 M8
+  - canonical: "kozzy"
+    aliases: ["Kozzy"]
+    team: "Gentle Mates"
+    tier: "Tier1"
+  - canonical: "Zyppan"
+    aliases: ["zyppan"]
+    team: "Gentle Mates"
+    tier: "Tier1"
+  - canonical: "Click"
+    aliases: ["click"]
+    team: "Gentle Mates"
+    tier: "Tier1"
+  - canonical: "kamyk"
+    aliases: ["KamYK", "Kamyk"]
+    team: "Gentle Mates"
+    tier: "Tier1" # 2025 TL->M8
+  - canonical: "Veqaj"
+    aliases: ["veqaj"]
+    team: "Gentle Mates"
+    tier: "Tier1"
+  - canonical: "starxo"
+    aliases: ["Starxo"]
+    team: "Gentle Mates"
+    tier: "Tier1"
+  - canonical: "bipo"
+    aliases: ["Bipo"]
+    team: "Gentle Mates"
+    tier: "Tier1"
+
+  # Natus Vincere
+  - canonical: "Shao"
+    aliases: ["shao"]
+    team: "Natus Vincere"
+    tier: "Tier1"
+  - canonical: "hiro"
+    aliases: ["Hiro", "HIRO", "hiroaim"]
+    team: "Natus Vincere"
+    tier: "Tier1" # ex-FNC / 2025–2026 NAVI (SPEC必須)
+  - canonical: "ANGE1"
+    aliases: ["ange1", "ANGE1L"]
+    team: "Natus Vincere"
+    tier: "Tier1" # 2025 player -> 2026 coach
+  - canonical: "alexiiik"
+    aliases: ["Alexiiik"]
+    team: "Natus Vincere"
+    tier: "Tier1"
+  - canonical: "Filu"
+    aliases: ["filu"]
+    team: "Natus Vincere"
+    tier: "Tier1" # 2025 KOI / 2026 NAVI
+  - canonical: "chloric"
+    aliases: ["Chloric"]
+    team: "Natus Vincere"
+    tier: "Tier1"
+  - canonical: "ExiT"
+    aliases: ["exit"]
+    team: "Natus Vincere"
+    tier: "Tier1"
+  - canonical: "CyvOph"
+    aliases: ["cyvoph"]
+    team: "Natus Vincere"
+    tier: "Tier1"
+
+  # GIANTX
+  - canonical: "runneR"
+    aliases: ["runner", "Runner"]
+    team: "GIANTX"
+    tier: "Tier1"
+  - canonical: "tomaszy"
+    aliases: ["Tomaszy"]
+    team: "GIANTX"
+    tier: "Tier1"
+  - canonical: "grubinho"
+    aliases: ["GRUBINHO", "Grubinho"]
+    team: "GIANTX"
+    tier: "Tier1" # 2025 KOI / GX
+  - canonical: "ara"
+    aliases: ["Ara"]
+    team: "GIANTX"
+    tier: "Tier1"
+  - canonical: "Flickless"
+    aliases: ["flickless"]
+    team: "GIANTX"
+    tier: "Tier1"
+  - canonical: "westside"
+    aliases: ["Westside"]
+    team: "GIANTX"
+    tier: "Tier1"
+  - canonical: "Jesse"
+    aliases: ["jesse"]
+    team: "GIANTX"
+    tier: "Tier1"
+
+  # KOI
+  - canonical: "flyuh"
+    aliases: ["Flyuh"]
+    team: "KOI"
+    tier: "Tier1"
+  - canonical: "soulcas"
+    aliases: ["Soulcas"]
+    team: "KOI"
+    tier: "Tier1"
+
+  # Apeks
+  - canonical: "MOLSI"
+    aliases: ["molsi"]
+    team: "Apeks"
+    tier: "Tier1"
+  - canonical: "AvovA"
+    aliases: ["avova"]
+    team: "Apeks"
+    tier: "Tier1"
+  - canonical: "batujnax"
+    aliases: ["Batujnax", "BATUJNAX"]
+    team: "Apeks"
+    tier: "Tier1" # ex-S2G / 2025 Apeks (SPEC必須)
+  - canonical: "florescent"
+    aliases: ["Florescent", "florescenteve"]
+    team: "Apeks"
+    tier: "Tier1"
+  - canonical: "hype"
+    aliases: ["Hype"]
+    team: "Apeks"
+    tier: "Tier1"
+  - canonical: "Governor"
+    aliases: ["governor"]
+    team: "Apeks"
+    tier: "Tier1"
+
+  # PCIFIC Esports
+  - canonical: "cNed"
+    aliases: ["cned"]
+    team: "PCIFIC Esports"
+    tier: "Tier1" # 2025 FUT / 2026 PCIFIC
+  - canonical: "qpert"
+    aliases: ["Qpert"]
+    team: "PCIFIC Esports"
+    tier: "Tier1"
+  - canonical: "seven"
+    aliases: ["Seven"]
+    team: "PCIFIC Esports"
+    tier: "Tier1"
+
+  # Eternal Fire / ULF Esports
+  - canonical: "Izzy"
+    aliases: ["izzy"]
+    team: "Eternal Fire"
+    tier: "Tier1"
+  - canonical: "echo"
+    aliases: ["Echo"]
+    team: "Eternal Fire"
+    tier: "Tier1" # 2026 ULF->EF
+  - canonical: "nekky"
+    aliases: ["Nekky"]
+    team: "Eternal Fire"
+    tier: "Tier1" # 2026 ULF->EF
+  - canonical: "audaz"
+    aliases: ["Audaz"]
+    team: "Eternal Fire"
+    tier: "Tier1" # 2026 ULF->EF
+  - canonical: "Favian"
+    aliases: ["favian"]
+    team: "Eternal Fire"
+    tier: "Tier1" # 2026 ULF->EF
+  - canonical: "sociablEE"
+    aliases: ["sociablee", "Sociablee"]
+    team: "Eternal Fire"
+    tier: "Tier1" # 2025 BBL / 2026 NAVI->EF
+  - canonical: "Spear"
+    aliases: ["spear"]
+    team: "Eternal Fire"
+    tier: "Tier1"
+
+  # === 3. VCT Pacific (2025–2026 Tier1) ===
+  # DRX
+  - canonical: "MaKo"
+    aliases: ["mako", "Mako"]
+    team: "DRX"
+    tier: "Tier1"
+  - canonical: "BeYN"
+    aliases: ["beyn", "Beyn"]
+    team: "DRX"
+    tier: "Tier1"
+  - canonical: "HYUNMIN"
+    aliases: ["hyunmin", "Hyunmin"]
+    team: "DRX"
+    tier: "Tier1"
+  - canonical: "free1ng"
+    aliases: ["Free1ng", "freeing"]
+    team: "DRX"
+    tier: "Tier1"
+  - canonical: "Flashback"
+    aliases: ["flashback"]
+    team: "DRX"
+    tier: "Tier1"
+  - canonical: "Flicker"
+    aliases: ["flicker"]
+    team: "DRX"
+    tier: "Tier1"
+  - canonical: "Yong"
+    aliases: ["yong"]
+    team: "DRX"
+    tier: "Tier1"
+
+  # Gen.G Esports
+  - canonical: "t3xture"
+    aliases: ["T3xture", "texture"]
+    team: "Gen.G Esports"
+    tier: "Tier1"
+  - canonical: "Karon"
+    aliases: ["karon"]
+    team: "Gen.G Esports"
+    tier: "Tier1"
+  - canonical: "Munchkin"
+    aliases: ["munchkin"]
+    team: "Gen.G Esports"
+    tier: "Tier1"
+  - canonical: "Dambi"
+    aliases: ["dambi"]
+    team: "Gen.G Esports"
+    tier: "Tier1" # 2025–2026 NS / Late 2026 GEN
+
+  # T1
+  - canonical: "iZu"
+    aliases: ["izu", "Izu"]
+    team: "T1"
+    tier: "Tier1"
+  - canonical: "stax"
+    aliases: ["Stax"]
+    team: "T1"
+    tier: "Tier1"
+  - canonical: "BuZz"
+    aliases: ["buzz", "Buzz"]
+    team: "T1"
+    tier: "Tier1"
+  - canonical: "Meteor"
+    aliases: ["meteor"]
+    team: "T1"
+    tier: "Tier1"
+  - canonical: "carpe"
+    aliases: ["Carpe"]
+    team: "T1"
+    tier: "Tier1"
+  - canonical: "DH"
+    aliases: ["dh"]
+    team: "T1"
+    tier: "Tier1"
+  - canonical: "crashies"
+    aliases: ["Crashies"]
+    team: "T1"
+    tier: "Tier1" # 2025–2026 FNC / Nov 2026 T1
+
+  # Paper Rex
+  - canonical: "f0rsakeN"
+    aliases: ["forsaken", "f0rsaken", "prxf0rsaken"]
+    team: "Paper Rex"
+    tier: "Tier1"
+  - canonical: "something"
+    aliases: ["Something", "smth"]
+    team: "Paper Rex"
+    tier: "Tier1"
+  - canonical: "d4v41"
+    aliases: ["davai", "D4v41"]
+    team: "Paper Rex"
+    tier: "Tier1"
+  - canonical: "mindfreak"
+    aliases: ["Mindfreak"]
+    team: "Paper Rex"
+    tier: "Tier1"
+  - canonical: "invy"
+    aliases: ["Invy"]
+    team: "Paper Rex"
+    tier: "Tier1" # 2025 TS / 2026 PRX
+  - canonical: "Primmie"
+    aliases: ["primmie", "primmieq"]
+    team: "Paper Rex"
+    tier: "Tier1" # 2025 TLN / 2026 PRX
+
+  # ZETA DIVISION
+  - canonical: "SugarZ3ro"
+    aliases: ["sugarz3ro", "SugarZero"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "Dep"
+    aliases: ["dep"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "CLZ"
+    aliases: ["Clz", "clz"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "SyouTa"
+    aliases: ["syouta", "Syouta"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "TenTen"
+    aliases: ["tenten"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "Absol"
+    aliases: ["absol"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "eKo"
+    aliases: ["eko", "Eko"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "KEN"
+    aliases: ["ken"]
+    team: "ZETA DIVISION"
+    tier: "Tier1"
+  - canonical: "yatsuka"
+    aliases: ["Yatsuka"]
+    team: "ZETA DIVISION"
+    tier: "Tier1" # 2026 DFM / Late 2026 ZETA
+
+  # DetonatioN FocusMe
+  - canonical: "Meiy"
+    aliases: ["meiy", "meiyfps"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Akame"
+    aliases: ["akame"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "SSeeS"
+    aliases: ["ssees", "Ssees"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Art"
+    aliases: ["art"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Jinboong"
+    aliases: ["jinboong", "JinboongE"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "gyen"
+    aliases: ["Gyen"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Caedye"
+    aliases: ["caedye"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Suggest"
+    aliases: ["suggest"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Lakia"
+    aliases: ["lakia"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1" # 2025 GEN / Late 2026 DFM
+  - canonical: "popogachi"
+    aliases: ["Popogachi"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+  - canonical: "Minty"
+    aliases: ["minty"]
+    team: "DetonatioN FocusMe"
+    tier: "Tier1"
+
+  # Rex Regum Qeon
+  - canonical: "xffero"
+    aliases: ["Xffero", "Tehbotol"]
+    team: "Rex Regum Qeon"
+    tier: "Tier1"
+  - canonical: "Jemkin"
+    aliases: ["jemkin"]
+    team: "Rex Regum Qeon"
+    tier: "Tier1"
+  - canonical: "Monyet"
+    aliases: ["monyet"]
+    team: "Rex Regum Qeon"
+    tier: "Tier1"
+  - canonical: "Kushy"
+    aliases: ["kushy", "Kush"]
+    team: "Rex Regum Qeon"
+    tier: "Tier1"
+  - canonical: "crazyguy"
+    aliases: ["Crazyguy"]
+    team: "Rex Regum Qeon"
+    tier: "Tier1"
+  - canonical: "Estrella"
+    aliases: ["estrella"]
+    team: "Rex Regum Qeon"
+    tier: "Tier1"
+
+  # Team Secret
+  - canonical: "JessieVash"
+    aliases: ["Jessievash", "jessievash"]
+    team: "Team Secret"
+    tier: "Tier1"
+  - canonical: "Sylvan"
+    aliases: ["sylvan"]
+    team: "Team Secret"
+    tier: "Tier1" # 2025 T1 / 2026 TS
+  - canonical: "Wild0reoo"
+    aliases: ["wild0reoo"]
+    team: "Team Secret"
+    tier: "Tier1"
+  - canonical: "kellyS"
+    aliases: ["kellys", "KellyS"]
+    team: "Team Secret"
+    tier: "Tier1" # 2025 GE / Nov 2026 TS x BOOM
+  - canonical: "Iceyyy"
+    aliases: ["iceyyy"]
+    team: "Team Secret"
+    tier: "Tier1"
+  - canonical: "naTz"
+    aliases: ["natz", "Natz"]
+    team: "Team Secret"
+    tier: "Tier1" # 2026 BOOM / TS x BOOM
+  - canonical: "NcSlasher"
+    aliases: ["ncslasher"]
+    team: "Team Secret"
+    tier: "Tier1" # 2025–2026 BOOM / TS x BOOM
+  - canonical: "xan"
+    aliases: ["Xan"]
+    team: "Team Secret"
+    tier: "Tier1"
+
+  # Global Esports
+  - canonical: "PatMen"
+    aliases: ["patmen"]
+    team: "Global Esports"
+    tier: "Tier1" # 2025 PRX / 2026 GE
+  - canonical: "Kr1stal"
+    aliases: ["kr1stal", "Kristal"]
+    team: "Global Esports"
+    tier: "Tier1"
+  - canonical: "PapiChulo"
+    aliases: ["Papi", "papichulo"]
+    team: "Global Esports"
+    tier: "Tier1"
+  - canonical: "patrickWHO"
+    aliases: ["patrickwho", "PatrickWatson"]
+    team: "Global Esports"
+    tier: "Tier1"
+  - canonical: "ban"
+    aliases: ["Ban"]
+    team: "Global Esports"
+    tier: "Tier1"
+  - canonical: "xavi8k"
+    aliases: ["Xavi8k"]
+    team: "Global Esports"
+    tier: "Tier1"
+  - canonical: "autumn"
+    aliases: ["Autumn"]
+    team: "Global Esports"
+    tier: "Tier1" # 2025 FPX / 2026 GE
+
+  # Talon Esports / FULL SENSE
+  - canonical: "Crws"
+    aliases: ["crws"]
+    team: "FULL SENSE"
+    tier: "Tier1" # 2025 TLN / 2026 FS
+  - canonical: "JitBoyS"
+    aliases: ["JitboyS", "jitboys"]
+    team: "FULL SENSE"
+    tier: "Tier1" # 2025 TLN / 2026 FS
+  - canonical: "killua"
+    aliases: ["Killua"]
+    team: "FULL SENSE"
+    tier: "Tier1" # 2025 TLN / 2026 FS
+  - canonical: "Surf"
+    aliases: ["surf"]
+    team: "Talon Esports"
+    tier: "Tier1"
+  - canonical: "thyy"
+    aliases: ["Thyy"]
+    team: "Talon Esports"
+    tier: "Tier1"
+  - canonical: "seph1roth"
+    aliases: ["Seph1roth"]
+    team: "FULL SENSE"
+    tier: "Tier1"
+  - canonical: "Leviathan"
+    aliases: ["leviathan"]
+    team: "FULL SENSE"
+    tier: "Tier1"
+
+  # Nongshim RedForce
+  - canonical: "Xross"
+    aliases: ["xross"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+  - canonical: "Francis"
+    aliases: ["francis"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+  - canonical: "Ivy"
+    aliases: ["ivy"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+  - canonical: "Rb"
+    aliases: ["rb"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+  - canonical: "UdoTan"
+    aliases: ["udotan", "Udotan"]
+    team: "Nongshim RedForce"
+    tier: "Tier1" # 2025–2026 GE / Nov 2026 NS
+  - canonical: "yoman"
+    aliases: ["Yoman"]
+    team: "Nongshim RedForce"
+    tier: "Tier1" # 2025 GEN / 2026 NS
+  - canonical: "Persia"
+    aliases: ["persia"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+  - canonical: "margaret"
+    aliases: ["Margaret"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+  - canonical: "sungmin"
+    aliases: ["Sungmin"]
+    team: "Nongshim RedForce"
+    tier: "Tier1"
+
+  # BOOM Esports
+  - canonical: "Shiro"
+    aliases: ["shiro"]
+    team: "BOOM Esports"
+    tier: "Tier1"
+  - canonical: "Famouz"
+    aliases: ["famouz"]
+    team: "BOOM Esports"
+    tier: "Tier1"
+  - canonical: "BerserX"
+    aliases: ["berserx", "berserX"]
+    team: "BOOM Esports"
+    tier: "Tier1"
+  - canonical: "d3ffo"
+    aliases: ["D3FFO", "D3ffo"]
+    team: "BOOM Esports"
+    tier: "Tier1" # ex-Gambit / 2026 BOOM
+  - canonical: "Nakya"
+    aliases: ["nakya"]
+    team: "BOOM Esports"
+    tier: "Tier1"
+
+  # VARREL
+  - canonical: "Foxy9"
+    aliases: ["foxy9"]
+    team: "VARREL"
+    tier: "Tier1" # 2025 GEN / 2026 VARREL
+  - canonical: "Ash"
+    aliases: ["ash"]
+    team: "VARREL"
+    tier: "Tier1" # 2025 GEN / Nov 2026 VARREL
+  - canonical: "XuNa"
+    aliases: ["xuna", "Xuna"]
+    team: "VARREL"
+    tier: "Tier1"
+  - canonical: "C1ndeR"
+    aliases: ["c1nder", "Cinder"]
+    team: "VARREL"
+    tier: "Tier1"
+  - canonical: "Klaus"
+    aliases: ["klaus"]
+    team: "VARREL"
+    tier: "Tier1"
+  - canonical: "zexy"
+    aliases: ["Zexy"]
+    team: "VARREL"
+    tier: "Tier1"
+
+  # === 4. VCT China (2025–2026 Tier1) ===
+  # EDward Gaming
+  - canonical: "ZmjjKK"
+    aliases: ["zmjjkk", "KangKang", "Kangkang"]
+    team: "EDward Gaming"
+    tier: "Tier1"
+  - canonical: "Smoggy"
+    aliases: ["smoggy"]
+    team: "EDward Gaming"
+    tier: "Tier1"
+  - canonical: "S1Mon"
+    aliases: ["s1mon", "Simon"]
+    team: "EDward Gaming"
+    tier: "Tier1"
+  - canonical: "Jieni7"
+    aliases: ["jieni7"]
+    team: "EDward Gaming"
+    tier: "Tier1"
+  - canonical: "stew"
+    aliases: ["Stew"]
+    team: "EDward Gaming"
+    tier: "Tier1"
+
+  # Bilibili Gaming
+  - canonical: "whzy"
+    aliases: ["Whzy"]
+    team: "Bilibili Gaming"
+    tier: "Tier1"
+  - canonical: "Knight"
+    aliases: ["knight"]
+    team: "Bilibili Gaming"
+    tier: "Tier1"
+  - canonical: "nephh"
+    aliases: ["Nephh"]
+    team: "Bilibili Gaming"
+    tier: "Tier1"
+  - canonical: "rushia"
+    aliases: ["Rushia"]
+    team: "Bilibili Gaming"
+    tier: "Tier1"
+  - canonical: "Levius"
+    aliases: ["levius"]
+    team: "Bilibili Gaming"
+    tier: "Tier1"
+  - canonical: "FT"
+    aliases: ["ft"]
+    team: "Bilibili Gaming"
+    tier: "Tier1"
+
+  # FunPlus Phoenix
+  - canonical: "Setrod"
+    aliases: ["setrod"]
+    team: "FunPlus Phoenix"
+    tier: "Tier1"
+  - canonical: "KovaQ"
+    aliases: ["kovaq"]
+    team: "FunPlus Phoenix"
+    tier: "Tier1"
+  - canonical: "coconut"
+    aliases: ["Coconut"]
+    team: "FunPlus Phoenix"
+    tier: "Tier1"
+  - canonical: "Xlele"
+    aliases: ["xlele"]
+    team: "FunPlus Phoenix"
+    tier: "Tier1"
+
+  # Trace Esports
+  - canonical: "FengF"
+    aliases: ["fengf"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "Kai"
+    aliases: ["kai"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "LuoK1ng"
+    aliases: ["luok1ng", "Luoking"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "Biank"
+    aliases: ["biank"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "heybay"
+    aliases: ["Heybay"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "deLb"
+    aliases: ["delb", "Delb"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "Abo"
+    aliases: ["abo"]
+    team: "Trace Esports"
+    tier: "Tier1" # ex-TEC / 2026 TE
+  - canonical: "Toosy"
+    aliases: ["toosy"]
+    team: "Trace Esports"
+    tier: "Tier1"
+  - canonical: "CHICHOO"
+    aliases: ["chichoo", "Chichoo"]
+    team: "Trace Esports"
+    tier: "Tier1" # 2025–2026 EDG / Nov 2026 TE
+  - canonical: "nobody"
+    aliases: ["Nobody"]
+    team: "Trace Esports"
+    tier: "Tier1" # 2025–2026 EDG / Nov 2026 TE
+  - canonical: "Nicc"
+    aliases: ["nicc"]
+    team: "Trace Esports"
+    tier: "Tier1" # 2025 DRG / Nov 2026 TE
+
+  # Dragon Ranger Gaming
+  - canonical: "Flex1n"
+    aliases: ["flex1n"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1"
+  - canonical: "Life"
+    aliases: ["life"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1" # 2025 FPX / 2026 DRG
+  - canonical: "SpiritZ1"
+    aliases: ["spiritz1"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1"
+  - canonical: "Verse"
+    aliases: ["verse"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1"
+  - canonical: "lucas"
+    aliases: ["Lucas"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1" # ex-TEC / 2026 DRG
+  - canonical: "AAAAY"
+    aliases: ["aaaay"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1" # 2025 FPX / 2026 DRG
+  - canonical: "vo0kashu"
+    aliases: ["Vo0kashu", "vookashu"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1"
+  - canonical: "T1an"
+    aliases: ["t1an"]
+    team: "Dragon Ranger Gaming"
+    tier: "Tier1"
+
+  # XLG Esports
+  - canonical: "happywei"
+    aliases: ["Happywei"]
+    team: "XLG Esports"
+    tier: "Tier1"
+  - canonical: "Lysoar"
+    aliases: ["lysoar"]
+    team: "XLG Esports"
+    tier: "Tier1" # 2025 WOL / 2026 XLG
+  - canonical: "WsLeo"
+    aliases: ["wsleo"]
+    team: "XLG Esports"
+    tier: "Tier1"
+  - canonical: "NoMan"
+    aliases: ["noman"]
+    team: "XLG Esports"
+    tier: "Tier1"
+  - canonical: "Rarga"
+    aliases: ["rarga"]
+    team: "XLG Esports"
+    tier: "Tier1"
+  - canonical: "Sharks"
+    aliases: ["sharks"]
+    team: "XLG Esports"
+    tier: "Tier1"
+
+  # Wolves Esports
+  - canonical: "yosemite"
+    aliases: ["Yosemite"]
+    team: "Wolves Esports"
+    tier: "Tier1"
+  - canonical: "aluba"
+    aliases: ["Aluba"]
+    team: "Wolves Esports"
+    tier: "Tier1"
+  - canonical: "glacier"
+    aliases: ["Glacier"]
+    team: "Wolves Esports"
+    tier: "Tier1"
+  - canonical: "Deryeon"
+    aliases: ["deryeon"]
+    team: "Wolves Esports"
+    tier: "Tier1" # 2025 GE / 2026 WOL
+  - canonical: "juicy"
+    aliases: ["Juicy"]
+    team: "Wolves Esports"
+    tier: "Tier1"
+
+  # JD Gaming
+  - canonical: "BerLIN"
+    aliases: ["berlin", "Berlin"]
+    team: "JD Gaming"
+    tier: "Tier1" # 2025 FPX / 2026 JDG
+  - canonical: "crownfisher"
+    aliases: ["Crownfisher"]
+    team: "JD Gaming"
+    tier: "Tier1"
+  - canonical: "jkuro"
+    aliases: ["Jkuro"]
+    team: "JD Gaming"
+    tier: "Tier1"
+  - canonical: "Yuicaw"
+    aliases: ["yuicaw"]
+    team: "JD Gaming"
+    tier: "Tier1" # 2025 WOL / 2026 JDG
+  - canonical: "zhe"
+    aliases: ["Zhe"]
+    team: "JD Gaming"
+    tier: "Tier1"
+
+  # All Gamers
+  - canonical: "K1ra"
+    aliases: ["k1ra"]
+    team: "All Gamers"
+    tier: "Tier1"
+  - canonical: "Shr1mp"
+    aliases: ["shr1mp"]
+    team: "All Gamers"
+    tier: "Tier1"
+  - canonical: "iamgrq"
+    aliases: ["Iamgrq"]
+    team: "All Gamers"
+    tier: "Tier1"
+  - canonical: "f4ngeer"
+    aliases: ["F4ngeer"]
+    team: "All Gamers"
+    tier: "Tier1"
+  - canonical: "Spring"
+    aliases: ["spring"]
+    team: "All Gamers"
+    tier: "Tier1" # 2025–2026 WOL / Nov 2026 AG
+  - canonical: "Jinggg"
+    aliases: ["jinggg", "jingggxd"]
+    team: "All Gamers"
+    tier: "Tier1" # 2025–2026 PRX / Nov 2026 AG
+
+  # Nova Esports
+  - canonical: "GuanG"
+    aliases: ["guang", "Guang"]
+    team: "Nova Esports"
+    tier: "Tier1"
+  - canonical: "Ezeir"
+    aliases: ["ezeir"]
+    team: "Nova Esports"
+    tier: "Tier1"
+  - canonical: "Green"
+    aliases: ["green"]
+    team: "Nova Esports"
+    tier: "Tier1"
+  - canonical: "qiutiaN"
+    aliases: ["qiutian"]
+    team: "Nova Esports"
+    tier: "Tier1"
+  - canonical: "swagzor"
+    aliases: ["Swagzor"]
+    team: "Nova Esports"
+    tier: "Tier1"
+  - canonical: "kodeth"
+    aliases: ["Kodeth"]
+    team: "Nova Esports"
+    tier: "Tier1"
+  - canonical: "cb"
+    aliases: ["CB"]
+    team: "Nova Esports"
+    tier: "Tier1"
+
+  # Titan Esports Club
+  - canonical: "dynamite"
+    aliases: ["Dynamite"]
+    team: "Titan Esports Club"
+    tier: "Tier1"
+  - canonical: "Haodong"
+    aliases: ["haodong"]
+    team: "Titan Esports Club"
+    tier: "Tier1"
+  - canonical: "ra1ny"
+    aliases: ["Ra1ny"]
+    team: "Titan Esports Club"
+    tier: "Tier1"
+  - canonical: "Spitfires"
+    aliases: ["spitfires"]
+    team: "Titan Esports Club"
+    tier: "Tier1"
+  - canonical: "CoCo"
+    aliases: ["coco"]
+    team: "Titan Esports Club"
+    tier: "Tier1"
+  - canonical: "TvirusLuke"
+    aliases: ["tvirusluke"]
+    team: "Titan Esports Club"
+    tier: "Tier1"
+
+  # TYLOO
+  - canonical: "slowly"
+    aliases: ["Slowly"]
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "splash"
+    aliases: ["Splash"]
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "Erv"
+    aliases: ["erv"]
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "Scales"
+    aliases: ["scales"]
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "SiuFatBB"
+    aliases: ["siufatbb", "SiufatBB"]
+    team: "TYLOO"
+    tier: "Tier1" # 2025 WOL / 2026 TYL
+  - canonical: "xihe"
+    aliases: ["Xihe"]
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "5CM"
+    aliases: ["5cm"]
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "hfmi0dzjc9z7"
+    aliases: []
+    team: "TYLOO"
+    tier: "Tier1"
+  - canonical: "EREN"
+    aliases: ["eren"]
+    team: "TYLOO"
+    tier: "Tier1"
+
+  # === 5. 元Tier1選手（ランクVOD頻出・大会実績あり） ===
+  - canonical: "TenZ"
+    aliases: ["tenz", "Tenz", "tenzofficial"]
+    team: "Sentinels"
+    tier: "元Tier1" # SPEC必須・2024引退後2026年11月にT1で競技復帰発表
+  - canonical: "Marved"
+    aliases: ["marved"]
+    team: "OpTic Gaming"
+    tier: "元Tier1" # SPEC必須 (ex-OpTic / Sentinels / NRG)
+  - canonical: "qck"
+    aliases: ["QCK", "ambitioN", "qck1"]
+    team: "LOUD"
+    tier: "元Tier1" # SPEC必須 (ex-LOUD / FURIA / 2026 2Game Esports では ambitioN 名義)
+  - canonical: "Xdll"
+    aliases: ["xdll", "XdllVL"]
+    team: "MURASH GAMING"
+    tier: "元Tier1" # SPEC必須 (ex-ZETA DIVISION VCT 2025 Pacific -> MRG)
+  - canonical: "FNS"
+    aliases: ["fns", "Pujan"]
+    team: "NRG"
+    tier: "元Tier1"
+  - canonical: "Sacy"
+    aliases: ["sacy"]
+    team: "Sentinels"
+    tier: "元Tier1" # ex-LOUD / Sentinels -> T1 Head Coach
+  - canonical: "Subroza"
+    aliases: ["subroza"]
+    team: "TSM"
+    tier: "元Tier1"
+  - canonical: "ShahZaM"
+    aliases: ["shahzam", "Shahzam"]
+    team: "Sentinels"
+    tier: "元Tier1"
+  - canonical: "tarik"
+    aliases: ["Tarik"]
+    team: "Sentinels"
+    tier: "元Tier1"
+  - canonical: "curry"
+    aliases: ["Curry", "CURRY"]
+    team: "Cloud9"
+    tier: "元Tier1"
+  - canonical: "Shanks"
+    aliases: ["shanks"]
+    team: "NRG"
+    tier: "元Tier1"
+  - canonical: "sinatraa"
+    aliases: ["Sinatraa"]
+    team: "Sentinels"
+    tier: "元Tier1"
+  - canonical: "WARDELL"
+    aliases: ["Wardell", "wardell"]
+    team: "TSM"
+    tier: "元Tier1"
+  - canonical: "Hiko"
+    aliases: ["hiko"]
+    team: "100 Thieves"
+    tier: "元Tier1"
+  - canonical: "dapr"
+    aliases: ["Dapr"]
+    team: "Sentinels"
+    tier: "元Tier1"
+  - canonical: "Victor"
+    aliases: ["victor", "food"]
+    team: "NRG"
+    tier: "元Tier1"
+  - canonical: "nitr0"
+    aliases: ["nitro"]
+    team: "100 Thieves"
+    tier: "元Tier1"
+  - canonical: "steel"
+    aliases: ["Steel"]
+    team: "100 Thieves"
+    tier: "元Tier1"
+  - canonical: "Leo"
+    aliases: ["leo"]
+    team: "Fnatic"
+    tier: "元Tier1"
+  - canonical: "ScreaM"
+    aliases: ["scream", "Scream"]
+    team: "Team Liquid"
+    tier: "元Tier1"
+  - canonical: "Nivera"
+    aliases: ["nivera"]
+    team: "Team Liquid"
+    tier: "元Tier1"
+  - canonical: "Mixwell"
+    aliases: ["mixwell"]
+    team: "Team Heretics"
+    tier: "元Tier1"
+  - canonical: "ardiis"
+    aliases: ["Ardiis"]
+    team: "Natus Vincere"
+    tier: "元Tier1"
+  - canonical: "Redgar"
+    aliases: ["redgar"]
+    team: "Team Liquid"
+    tier: "元Tier1"
+  - canonical: "Laz"
+    aliases: ["laz"]
+    team: "ZETA DIVISION"
+    tier: "元Tier1"
+  - canonical: "TENNN"
+    aliases: ["tennn"]
+    team: "ZETA DIVISION"
+    tier: "元Tier1"
+  - canonical: "Benkai"
+    aliases: ["benkai"]
+    team: "Paper Rex"
+    tier: "元Tier1"
+  - canonical: "Sayaplayer"
+    aliases: ["sayaplayer", "Spyder"]
+    team: "T1"
+    tier: "元Tier1"
+  - canonical: "Zest"
+    aliases: ["zest"]
+    team: "DRX"
+    tier: "元Tier1"
+  - canonical: "xeta"
+    aliases: ["Xeta"]
+    team: "Cloud9"
+    tier: "元Tier1"
+  - canonical: "sScary"
+    aliases: ["sscary", "Sscary"]
+    team: "Bleed Esports"
+    tier: "元Tier1"
+
+  # === 6. SPEC必須指定の非Tier1選手（Tier2 / Radiant） ===
+  - canonical: "Hals"
+    aliases: ["hals", "Halsvlrt"]
+    team: "FENNEL"
+    tier: "Tier2" # SPEC必須指定 (Challengers Japan / FENNEL)
+  - canonical: "kabzi"
+    aliases: ["kabzivl", "Kabzi"]
+    team: "Fire Flux Esports"
+    tier: "Tier2" # SPEC必須指定 (Challengers EMEA / Turkey)
+  - canonical: "nikku"
+    aliases: ["nikku_vlrt", "nikku_2213", "にっく"]
+    team: "Streamer"
+    tier: "Radiant" # SPEC必須指定 (APAC/日本 Radiant 配信者。Liquipedia/vlr.gg 上に公式プロチーム履歴なし)

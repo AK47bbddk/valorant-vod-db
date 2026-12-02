@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
 
+from valorant_vod_db.dictionaries import load_players_dictionary, load_teams_dictionary
 from valorant_vod_db.identifier import (
     apply_title_template,
+    apply_v14_players_to_db,
     build_player_handles_dict,
     extract_social_handles,
     fuse_field_candidates,
@@ -10,6 +12,7 @@ from valorant_vod_db.identifier import (
     infer_patch,
     learn_channel_title_templates,
     load_patch_table,
+    match_player_v14_text,
 )
 
 
@@ -260,3 +263,128 @@ def test_apply_vision_stages_to_db_resolves_conflict_and_records_notes(tmp_path:
     assert ev["stages"]["map"] == "stage3"
     assert "conflicts" not in ev
     assert ev["vision_notes"]["stage2_map"] == "stage2:blurred_bg"
+
+
+def test_match_player_v14_patterns_and_guards():
+    pl = load_players_dictionary(Path("players.yaml"))["lookup"]
+    tl = load_teams_dictionary(Path("teams.yaml"))["lookup"]
+
+    # Pattern 1: dash + team + player, and dash + player, stripping [EU]/[APAC]
+    c1 = match_player_v14_text("THAT'S WHAT HE DOES! - M8 Ruxic [EU] #MatchMVP", pl, tl)
+    assert c1[0]["value"] == "Ruxic"
+    assert c1[0]["pattern"] == "pattern1"
+
+    c2 = match_player_v14_text("OUTSTANDING! - kabzi [EU] #MatchMVP", pl, tl)
+    assert c2[0]["value"] == "kabzi"
+
+    # Bracketed [ Bind - Neon ] must not match agent Neon as player
+    c3 = match_player_v14_text("SIB Dokja - [ Bind - Neon ] #matchmvp", pl, tl)
+    assert c3 == []
+
+    # Pattern 2: team + player without hyphen, including possessive & opponent clause guard
+    c4 = match_player_v14_text("MVP! LIQUID JAMPPI PRO 27+ KILLS SOVA", pl, tl)
+    assert c4[0]["value"] == "Jamppi"
+    assert c4[0]["pattern"] == "pattern2"
+
+    c5 = match_player_v14_text("SEN OXY's INSANE NEON! 25 Kills with Canezerra", pl, tl)
+    assert c5[0]["value"] == "OXY"
+
+    c6 = match_player_v14_text("KRÜ DANTE 27 KILLS RANKED POV JETT (vs C9 v1c)", pl, tl)
+    assert c6 == []
+
+    # Pattern 3: standalone + FPS suffix stripping + common-word context guard
+    c7 = match_player_v14_text("MVP! 22 KILLS! ZANDERFPS ASTRA SUMMIT", pl, tl)
+    assert c7[0]["value"] == "Zander"
+
+    # Common word without context -> rejected; with context -> adopted with cooccur evidence
+    assert match_player_v14_text("A Day in the Life", pl, tl) == []
+    c8 = match_player_v14_text("Life Jett 30 KILLS Gameplay", pl, tl)
+    assert c8[0]["value"] == "Life"
+    assert "cooccur=" in c8[0]["evidence"]
+
+    # Agent name Neon is never adopted as standalone player
+    assert match_player_v14_text("Neon 30 KILLS Ranked VOD", pl, tl) == []
+
+
+def test_apply_v14_players_to_db_overwrite_and_conflict(tmp_path: Path):
+    import sqlite3
+    from valorant_vod_db.db import init_db, upsert_videos
+
+    db_path = tmp_path / "test_v14.db"
+    init_db(db_path)
+    upsert_videos(
+        db_path,
+        [
+            {
+                "video_id": "u1",
+                "url": "https://example.com/u1",
+                "title": "MVP! LOUD QCK JETT RADIANT GAMEPLAY",
+                "channel": "Valorant Day",
+                "player": "unknown",
+                "agent": "Jett",
+                "map": "Icebox",
+                "patch": "13.10",
+                "published_at": "2026-11-01",
+                "thumbnail_url": "",
+                "views": 100,
+                "start_sec": None,
+                "confidence_json": json.dumps({"agent": "high", "map": "high", "player": "none"}),
+                "source_evidence": json.dumps({"player": "no_match", "stages": {"player": "none"}}),
+                "description": "",
+                "chapters_json": "[]",
+            },
+            {
+                "video_id": "m1",
+                "url": "https://example.com/m1",
+                "title": "100T Timotino POV Phoenix on Ascent",
+                "channel": "Ch",
+                "player": "TenZ",
+                "agent": "Phoenix",
+                "map": "Ascent",
+                "patch": "13.10",
+                "published_at": "2026-11-01",
+                "thumbnail_url": "",
+                "views": 100,
+                "start_sec": None,
+                "confidence_json": json.dumps({"agent": "high", "map": "high", "player": "medium"}),
+                "source_evidence": json.dumps({"player": "description_match:tenz", "stages": {"player": "baseline"}}),
+                "description": "",
+                "chapters_json": "[]",
+            },
+            {
+                "video_id": "c1",
+                "url": "https://example.com/c1",
+                "title": "Duo Canezerra & OXY Dominate Lobby",
+                "channel": "Ch",
+                "player": "Oxy",
+                "agent": "Iso",
+                "map": "Ascent",
+                "patch": "13.10",
+                "published_at": "2026-11-01",
+                "thumbnail_url": "",
+                "views": 100,
+                "start_sec": None,
+                "confidence_json": json.dumps({"agent": "high", "map": "high", "player": "high"}),
+                "source_evidence": json.dumps({"player": "title_match:oxy", "stages": {"player": "baseline"}}),
+                "description": "",
+                "chapters_json": "[]",
+            },
+        ],
+    )
+
+    res = apply_v14_players_to_db(db_path, raw_cache_path=tmp_path / "missing.json", dry_run=False)
+    assert res["before_identified"] == 2
+    assert res["after_identified"] == 3
+    assert len(res["newly_identified"]) == 1
+    assert len(res["overwrites"]) == 1
+    assert res["overwrites"][0]["new_player"] == "Timotino"
+    assert len(res["conflicts"]) == 1
+    assert res["conflicts"][0]["video_id"] == "c1"
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = {r["video_id"]: dict(r) for r in conn.execute("SELECT * FROM videos").fetchall()}
+    assert rows["u1"]["player"] == "qck"
+    assert rows["m1"]["player"] == "Timotino"
+    assert rows["c1"]["player"] == "Oxy"
+    assert "player" in json.loads(rows["c1"]["source_evidence"])["conflicts"]
