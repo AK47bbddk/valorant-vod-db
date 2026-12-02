@@ -185,3 +185,78 @@ def test_pending_vision_includes_player_only_unknown(tmp_path: Path, monkeypatch
     pending = json.loads(pending_path.read_text(encoding="utf-8"))
     assert len(pending) == 1
     assert pending[0]["missing_fields"] == ["player"]
+
+
+def test_apply_vision_stages_to_db_resolves_conflict_and_records_notes(tmp_path: Path):
+    import sqlite3
+    from valorant_vod_db.db import init_db, upsert_videos
+    from valorant_vod_db.identifier import apply_vision_stages_to_db
+
+    db_path = tmp_path / "test_vod.db"
+    init_db(db_path)
+    upsert_videos(
+        db_path,
+        [
+            {
+                "video_id": "v1",
+                "url": "https://www.youtube.com/watch?v=v1",
+                "title": "Sample VOD",
+                "channel": "TestCh",
+                "published_at": "2026-12-01",
+                "duration_sec": 1800,
+                "start_sec": None,
+                "agent": "Jett",
+                "map": "unknown",
+                "patch": "11.10",
+                "player": "unknown",
+                "rank_tier": "Radiant",
+                "views": 100,
+                "thumbnail_url": "https://example.com/v1.jpg",
+                "source_evidence": json.dumps(
+                    {
+                        "agent": "title_match:jett",
+                        "stages": {"agent": "baseline", "map": "none", "player": "none"},
+                        "conflicts": {
+                            "player": {
+                                "candidates": [
+                                    {"value": "Ion", "confidence": "medium", "evidence": "stage1:handle", "stage": "stage1"},
+                                    {"value": "ion2x", "confidence": "medium", "evidence": "stage1:template", "stage": "stage1"},
+                                ]
+                            }
+                        },
+                    }
+                ),
+                "confidence_json": json.dumps({"agent": "high", "map": "none", "player": "none", "patch": "medium"}),
+                "description": "",
+                "chapters_json": "[]",
+            }
+        ],
+    )
+
+    s2 = {
+        "v1": {
+            "player": {"value": "ion2x", "confidence": "high", "evidence": "stage2:thumb_text:ION2X"},
+            "map": {"value": "unknown", "confidence": "none", "evidence": "stage2:blurred_bg"},
+        }
+    }
+    s3 = {
+        "v1": {
+            "map": {"value": "Ascent", "confidence": "high", "evidence": "stage3:sb_minimap:Ascent"},
+        }
+    }
+
+    summary = apply_vision_stages_to_db(db_path, s2, s3)
+    assert summary["resolved_conflicts"] == 1
+    assert summary["stage2_added"]["player"] == 1
+    assert summary["stage3_added"]["map"] == 1
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute("SELECT * FROM videos WHERE video_id='v1'").fetchone()
+    assert row["player"] == "ion2x"
+    assert row["map"] == "Ascent"
+    ev = json.loads(row["source_evidence"])
+    assert ev["stages"]["player"] == "stage2"
+    assert ev["stages"]["map"] == "stage3"
+    assert "conflicts" not in ev
+    assert ev["vision_notes"]["stage2_map"] == "stage2:blurred_bg"

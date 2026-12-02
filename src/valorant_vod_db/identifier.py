@@ -1044,3 +1044,134 @@ def apply_stage1_to_db(
         "storyboard_ok": storyboard_ok_count,
         "storyboard_fail": storyboard_fail_count,
     }
+
+
+def apply_vision_stages_to_db(
+    db_path: Path,
+    stage2_results: dict[str, dict[str, dict[str, str]]],
+    stage3_results: dict[str, dict[str, dict[str, str]]] | None = None,
+) -> dict[str, Any]:
+    """Fuse Stage 2 (thumbnail) and Stage 3 (storyboard) Vision observations into vod.db."""
+    import sqlite3
+    from valorant_vod_db.db import init_db, upsert_videos
+
+    init_db(db_path)
+    stage3_results = stage3_results or {}
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        db_rows = [dict(r) for r in conn.execute("SELECT * FROM videos").fetchall()]
+
+    updated_rows: list[dict[str, Any]] = []
+    stage2_added: Counter[str] = Counter()
+    stage3_added: Counter[str] = Counter()
+    resolved_conflicts = 0
+
+    for r in db_rows:
+        vid = r["video_id"]
+        s2_obs = stage2_results.get(vid, {})
+        s3_obs = stage3_results.get(vid, {})
+        if not s2_obs and not s3_obs:
+            continue
+
+        conf = json.loads(r["confidence_json"])
+        ev = json.loads(r["source_evidence"])
+        prev_stages = dict(ev.get("stages") or {})
+        conflicts: dict[str, Any] = dict(ev.get("conflicts") or {})
+
+        new_vals: dict[str, str] = {}
+        new_confs: dict[str, str] = dict(conf)
+        new_ev: dict[str, Any] = dict(ev)
+        new_stages: dict[str, str] = dict(prev_stages)
+
+        for f in ("agent", "map", "player"):
+            cands: list[dict[str, str]] = []
+            if r[f] and r[f] != "unknown":
+                cands.append(
+                    {
+                        "value": r[f],
+                        "confidence": conf.get(f, "medium"),
+                        "evidence": str(ev.get(f, "baseline")),
+                        "stage": prev_stages.get(f, "baseline"),
+                    }
+                )
+            elif f in conflicts and isinstance(conflicts[f], dict):
+                for cc in conflicts[f].get("candidates", []):
+                    cands.append(cc)
+
+            if f in s2_obs:
+                obs2 = s2_obs[f]
+                if obs2.get("value") and obs2["value"] != "unknown":
+                    cands.append(
+                        {
+                            "value": obs2["value"],
+                            "confidence": obs2.get("confidence", "high"),
+                            "evidence": obs2.get("evidence", "stage2:vision"),
+                            "stage": "stage2",
+                        }
+                    )
+                else:
+                    new_ev.setdefault("vision_notes", {})[f"stage2_{f}"] = obs2.get(
+                        "evidence", "stage2:unknown"
+                    )
+
+            if f in s3_obs:
+                obs3 = s3_obs[f]
+                if obs3.get("value") and obs3["value"] != "unknown":
+                    cands.append(
+                        {
+                            "value": obs3["value"],
+                            "confidence": obs3.get("confidence", "high"),
+                            "evidence": obs3.get("evidence", "stage3:vision"),
+                            "stage": "stage3",
+                        }
+                    )
+                else:
+                    new_ev.setdefault("vision_notes", {})[f"stage3_{f}"] = obs3.get(
+                        "evidence", "stage3:unknown"
+                    )
+
+            val, c_lvl, c_ev, c_stage, c_conf = fuse_field_candidates(cands)
+            new_vals[f] = val
+            new_confs[f] = c_lvl
+            new_stages[f] = c_stage
+            if c_conf:
+                conflicts[f] = c_conf
+                new_ev[f] = c_ev
+            else:
+                if f in conflicts and val != "unknown":
+                    conflicts.pop(f, None)
+                    resolved_conflicts += 1
+                if val != "unknown":
+                    new_ev[f] = c_ev
+
+            if r[f] == "unknown" and val != "unknown":
+                if c_stage == "stage2":
+                    stage2_added[f] += 1
+                elif c_stage == "stage3":
+                    stage3_added[f] += 1
+
+        new_ev["stages"] = new_stages
+        if conflicts:
+            new_ev["conflicts"] = conflicts
+        else:
+            new_ev.pop("conflicts", None)
+
+        updated_rows.append(
+            {
+                **r,
+                "agent": new_vals["agent"],
+                "map": new_vals["map"],
+                "player": new_vals["player"],
+                "confidence_json": json.dumps(new_confs, ensure_ascii=False),
+                "source_evidence": json.dumps(new_ev, ensure_ascii=False),
+            }
+        )
+
+    upsert_videos(db_path, updated_rows)
+    return {
+        "updated_rows": len(updated_rows),
+        "stage2_added": dict(stage2_added),
+        "stage3_added": dict(stage3_added),
+        "resolved_conflicts": resolved_conflicts,
+    }
