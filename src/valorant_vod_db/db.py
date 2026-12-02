@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +59,18 @@ def delete_channels(db_path: Path, channels: list[str]) -> int:
     placeholders = ",".join("?" for _ in channels)
     with sqlite3.connect(db_path) as conn:
         cur = conn.execute(f"DELETE FROM videos WHERE channel IN ({placeholders})", channels)
+        conn.commit()
+        return cur.rowcount
+
+
+def delete_videos(db_path: Path, video_ids: list[str]) -> int:
+    """Delete video rows matching the given video_ids. Returns deleted row count."""
+    if not video_ids or not db_path.exists():
+        return 0
+    init_db(db_path)
+    placeholders = ",".join("?" for _ in video_ids)
+    with sqlite3.connect(db_path) as conn:
+        cur = conn.execute(f"DELETE FROM videos WHERE video_id IN ({placeholders})", video_ids)
         conn.commit()
         return cur.rowcount
 
@@ -282,3 +295,75 @@ def compute_stats(db_path: Path) -> dict[str, Any]:
         ),
         "channel_counts": dict(channel_counts.most_common()),
     }
+
+
+def get_existing_video_ids(db_path: Path) -> set[str]:
+    """Return all video_ids (and base video_ids without #mN) currently stored in SQLite."""
+    if not db_path.exists():
+        return set()
+    init_db(db_path)
+    with sqlite3.connect(db_path) as conn:
+        rows = conn.execute("SELECT video_id FROM videos").fetchall()
+    ids: set[str] = set()
+    for (vid,) in rows:
+        ids.add(vid)
+        ids.add(vid.split("#", 1)[0])
+    return ids
+
+
+def export_confirmed_videos(db_path: Path, out_json_path: Path) -> dict[str, Any]:
+    """Export confirmed-only videos (all required fields identified) to JSON and companion JS."""
+    init_db(db_path)
+    sql = """
+    SELECT video_id, url, title, channel, player, agent, map, patch,
+           published_at, thumbnail_url, views, start_sec
+    FROM videos
+    WHERE agent IS NOT NULL AND agent != '' AND LOWER(agent) != 'unknown'
+      AND map IS NOT NULL AND map != '' AND LOWER(map) != 'unknown'
+      AND player IS NOT NULL AND player != '' AND LOWER(player) != 'unknown'
+      AND patch IS NOT NULL AND patch != '' AND LOWER(patch) != 'unknown'
+    ORDER BY published_at DESC, views DESC
+    """
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(sql).fetchall()
+
+    videos: list[dict[str, Any]] = []
+    for r in rows:
+        item = dict(r)
+        start_sec = item.get("start_sec")
+        url = item["url"]
+        if start_sec is not None and "&t=" not in url and "?t=" not in url:
+            sep = "&" if "?" in url else "?"
+            url = f"{url}{sep}t={int(start_sec)}s"
+        videos.append(
+            {
+                "video_id": item["video_id"],
+                "title": item["title"],
+                "url": url,
+                "channel": item["channel"],
+                "player": item["player"],
+                "agent": item["agent"],
+                "map": item["map"],
+                "patch": item["patch"],
+                "published_at": item["published_at"],
+                "thumbnail_url": item["thumbnail_url"],
+                "views": int(item["views"] or 0),
+                "start_sec": start_sec,
+            }
+        )
+
+    payload = {
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "total": len(videos),
+        "videos": videos,
+    }
+    out_json_path.parent.mkdir(parents=True, exist_ok=True)
+    json_text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    out_json_path.write_text(json_text, encoding="utf-8")
+
+    # Companion JS allows opening site/index.html directly via file:// without a local server
+    out_js_path = out_json_path.with_suffix(".js")
+    out_js_path.write_text(f"window.VOD_DB_DATA = {json_text.strip()};\n", encoding="utf-8")
+
+    return payload

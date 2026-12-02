@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -13,6 +14,57 @@ import requests
 import yaml
 
 from valorant_vod_db.dictionaries import AGENT_ALIASES, MAP_ALIASES, match_dictionary
+
+logger = logging.getLogger(__name__)
+
+_TDM_MAPS = {"Drift", "Kasbah", "Piazza", "District", "Glitch"}
+_TITLE_MODE_EXCLUDE_RE = re.compile(
+    r"(?:\b(?:death\s*match|team\s*death\s*match|tdm|dm)\b|チームデスマッチ|デスマッチ|チーデス)",
+    re.IGNORECASE,
+)
+_DESC_MODE_EXCLUDE_RE = re.compile(
+    r"(?:\b(?:death\s*match|team\s*death\s*match|tdm)\b|チームデスマッチ|デスマッチ|チーデス)",
+    re.IGNORECASE,
+)
+_TITLE_TDM_MAP_STRONG_RE = re.compile(r"\b(drift|kasbah|piazza)\b", re.IGNORECASE)
+_STICK_DRIFT_RE = re.compile(r"\bstick\s+drift\b", re.IGNORECASE)
+_TITLE_TDM_MAP_CONTEXT_RE = re.compile(
+    r"\b(district|glitch)\b.*\b(tdm|death\s*match|warmup|mode|map)\b|"
+    r"\b(tdm|death\s*match|warmup|mode|map)\b.*\b(district|glitch)\b",
+    re.IGNORECASE,
+)
+
+
+def detect_non_ranked_mode(
+    title: str,
+    description: str = "",
+    map_name: str | None = None,
+) -> tuple[bool, str]:
+    """Detect whether a video is DM/TDM (non-ranked) and return (excluded, reason)."""
+    if map_name and map_name.strip().title() in _TDM_MAPS:
+        return True, f"tdm_map:{map_name.strip().title()}"
+
+    t = title or ""
+    d = description or ""
+
+    m_title = _TITLE_MODE_EXCLUDE_RE.search(t)
+    if m_title:
+        return True, f"title_keyword:{m_title.group(0)}"
+
+    m_map = _TITLE_TDM_MAP_STRONG_RE.search(t)
+    if m_map and not _STICK_DRIFT_RE.search(t):
+        return True, f"title_tdm_map:{m_map.group(0)}"
+
+    m_ctx = _TITLE_TDM_MAP_CONTEXT_RE.search(t)
+    if m_ctx:
+        return True, f"title_tdm_map_context:{m_ctx.group(0)}"
+
+    m_desc = _DESC_MODE_EXCLUDE_RE.search(d)
+    if m_desc:
+        return True, f"description_keyword:{m_desc.group(0)}"
+
+    return False, ""
+
 
 _NON_MATCH_CHAPTER_RE = re.compile(
     r"^(intro|outro|buy\s*phase|round\s*\d+|pistol(\s*round)?|bonus(\s*round)?|"
@@ -204,6 +256,11 @@ def fetch_channel_metadata(channel: dict[str, Any], limit: int = 10) -> list[dic
             "thumbnail_url": thumbnail_url,
             "views": int(raw.get("view_count") or 0),
         }
+        excluded, reason = detect_non_ranked_mode(raw_video["title"], raw_video["description"])
+        if excluded:
+            logger.info("Excluded non-ranked video %s (%s): %s", video_id, raw_video["title"], reason)
+            print(f"[exclude] {video_id} | {reason} | {raw_video['title']}")
+            continue
         videos.extend(split_multi_match_video(raw_video))
     return videos
 
