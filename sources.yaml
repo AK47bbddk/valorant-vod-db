@@ -1,0 +1,76 @@
+# Valorant Ranked VOD Search DB - Source Channels
+# Selected 8 channels covering global Pro/Radiant POV replays and Japanese Pro/Immortal+ clip channels.
+# Rank tier (Immortal+) is treated as a channel-level attribute in v1.
+
+channels:
+  - id: UCOR8JcMRg_cFKx0etV5zXBQ
+    name: "Valorant DAILY"
+    url: "https://www.youtube.com/channel/UCOR8JcMRg_cFKx0etV5zXBQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "Radiant/Pro ranked VOD aggregator with clear agent, map, and player metadata in titles."
+
+  - id: UCBAi7A4S68Ko4_mcYPBEMpA
+    name: "Pro Games Vault"
+    url: "https://www.youtube.com/channel/UCBAi7A4S68Ko4_mcYPBEMpA/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "High-frequency Radiant lobby and VCT pro ranked POVs with map/agent context."
+
+  - id: UCC4dPnuJY4P1zO84UgTswIQ
+    name: "RadiantOnly"
+    url: "https://www.youtube.com/channel/UCC4dPnuJY4P1zO84UgTswIQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "Dedicated Radiant pro #MatchMVP replay channel across NA/EMEA/APAC."
+
+  - id: UC8ijiXL9tLtSkRfu_tFZNWg
+    name: "Observo – Pro POVs"
+    url: "https://www.youtube.com/channel/UC8ijiXL9tLtSkRfu_tFZNWg/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "Clean Pro POV Radiant ranked matches explicitly listing player, agent, and map."
+
+  - id: UCh7NCnaTPe4aghPmJz4qRRQ
+    name: "Valo Pro Replays"
+    url: "https://www.youtube.com/channel/UCh7NCnaTPe4aghPmJz4qRRQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "Pro ranked replay channel featuring APAC/EMEA/NA pros with thumbnail agent portraits."
+
+  - id: UC-nK_RyvYeSikYYhklfLjbQ
+    name: "VALOPIUM"
+    url: "https://www.youtube.com/channel/UC-nK_RyvYeSikYYhklfLjbQ/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "Active pro ranked VOD channel with diverse agent and map coverage."
+
+  - id: UCeCg65tIPokGMJ8QL7EvJMw
+    name: "strikerval"
+    url: "https://www.youtube.com/channel/UCeCg65tIPokGMJ8QL7EvJMw/videos"
+    language: "en"
+    category: "streamer_vod"
+    rank_tier: "Radiant"
+    fixed_player: "strikerval"
+    selection_reason: "Rank 1 Radiant streamer uploading full ranked VODs with agent/map titles."
+
+  - id: UCK4TL7Of5GqNY0Hy4W-gNnQ
+    name: "Meiyの切り抜きch【公認】"
+    url: "https://www.youtube.com/channel/UCK4TL7Of5GqNY0Hy4W-gNnQ/videos"
+    language: "ja"
+    category: "pro_clip"
+    rank_tier: "Immortal+"
+    fixed_player: "Meiy"
+    selection_reason: "Official Japanese pro (DFM Meiy) ranked clip channel representing Japanese Immortal+/Radiant POVs."

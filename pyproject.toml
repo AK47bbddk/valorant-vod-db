@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "valorant-vod-db"
+version = "0.1.0"
+description = "Valorant Immortal+ Ranked VOD Search DB Prototype v1"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+    "requests>=2.31",
+    "yt-dlp>=2024.1.0",
+    "rapidocr-onnxruntime>=1.2.0",
+]
+
+[project.scripts]
+vod-db = "valorant_vod_db.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
