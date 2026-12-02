@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS videos (
     thumbnail_url TEXT NOT NULL,
     views INTEGER NOT NULL DEFAULT 0,
     start_sec INTEGER,
+    description TEXT NOT NULL DEFAULT '',
+    chapters_json TEXT NOT NULL DEFAULT '[]',
     confidence_json TEXT NOT NULL,
     source_evidence TEXT NOT NULL
 );
@@ -41,7 +43,11 @@ def init_db(db_path: Path) -> None:
         cols = {row[1] for row in conn.execute("PRAGMA table_info(videos)").fetchall()}
         if "start_sec" not in cols:
             conn.execute("ALTER TABLE videos ADD COLUMN start_sec INTEGER")
-            conn.commit()
+        if "description" not in cols:
+            conn.execute("ALTER TABLE videos ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+        if "chapters_json" not in cols:
+            conn.execute("ALTER TABLE videos ADD COLUMN chapters_json TEXT NOT NULL DEFAULT '[]'")
+        conn.commit()
 
 
 def delete_channels(db_path: Path, channels: list[str]) -> int:
@@ -59,14 +65,24 @@ def delete_channels(db_path: Path, channels: list[str]) -> int:
 def upsert_videos(db_path: Path, videos: list[dict[str, Any]]) -> int:
     """Insert or update video records in SQLite. Returns number of upserted rows."""
     init_db(db_path)
-    normalized = [{**v, "start_sec": v.get("start_sec")} for v in videos]
+    normalized = [
+        {
+            **v,
+            "start_sec": v.get("start_sec"),
+            "description": v.get("description") or "",
+            "chapters_json": v.get("chapters_json") or "[]",
+        }
+        for v in videos
+    ]
     sql = """
     INSERT INTO videos (
         video_id, url, title, channel, player, agent, map, patch,
-        published_at, thumbnail_url, views, start_sec, confidence_json, source_evidence
+        published_at, thumbnail_url, views, start_sec, description, chapters_json,
+        confidence_json, source_evidence
     ) VALUES (
         :video_id, :url, :title, :channel, :player, :agent, :map, :patch,
-        :published_at, :thumbnail_url, :views, :start_sec, :confidence_json, :source_evidence
+        :published_at, :thumbnail_url, :views, :start_sec, :description, :chapters_json,
+        :confidence_json, :source_evidence
     )
     ON CONFLICT(video_id) DO UPDATE SET
         url=excluded.url,
@@ -80,6 +96,8 @@ def upsert_videos(db_path: Path, videos: list[dict[str, Any]]) -> int:
         thumbnail_url=excluded.thumbnail_url,
         views=excluded.views,
         start_sec=excluded.start_sec,
+        description=excluded.description,
+        chapters_json=excluded.chapters_json,
         confidence_json=excluded.confidence_json,
         source_evidence=excluded.source_evidence
     """
@@ -180,20 +198,49 @@ def compute_stats(db_path: Path) -> dict[str, Any]:
 
     total = len(rows)
     fields = ["agent", "map", "player", "patch"]
+    id_fields = ["agent", "map", "player"]
+    stages_order = ["baseline", "stage1", "stage2", "stage3"]
+    stage_idx = {s: i for i, s in enumerate(stages_order)}
+
     identified_counts = {f: 0 for f in fields}
     confidence_breakdown: dict[str, dict[str, int]] = {
         f: {"high": 0, "medium": 0, "low": 0, "none": 0} for f in fields
     }
+    stage_cum_counts: dict[str, dict[str, int]] = {
+        s: {f: 0 for f in id_fields} for s in stages_order
+    }
+    stage_new_counts: dict[str, dict[str, int]] = {
+        s: {f: 0 for f in id_fields} for s in stages_order
+    }
+    conflicts: list[dict[str, Any]] = []
     agent_counts: Counter[str] = Counter()
     channel_counts: Counter[str] = Counter()
 
     for r in rows:
         conf = json.loads(r["confidence_json"])
+        try:
+            ev = json.loads(r["source_evidence"])
+            if not isinstance(ev, dict):
+                ev = {}
+        except Exception:
+            ev = {}
+        stages_map = ev.get("stages") or {}
         for f in fields:
-            if r[f] and r[f] != "unknown":
+            is_id = bool(r[f] and r[f] != "unknown")
+            if is_id:
                 identified_counts[f] += 1
             c_level = conf.get(f, "none")
             confidence_breakdown[f][c_level] = confidence_breakdown[f].get(c_level, 0) + 1
+            if f in id_fields and is_id:
+                st = stages_map.get(f, "baseline")
+                idx = stage_idx.get(st, 0)
+                stage_new_counts[stages_order[idx]][f] += 1
+                for s_i in range(idx, len(stages_order)):
+                    stage_cum_counts[stages_order[s_i]][f] += 1
+        ev_conflicts = ev.get("conflicts") or {}
+        if isinstance(ev_conflicts, dict):
+            for cf_field, cf_info in ev_conflicts.items():
+                conflicts.append({"video_id": r["video_id"], "field": cf_field, "detail": cf_info})
         agent_counts[r["agent"]] += 1
         channel_counts[r["channel"]] += 1
 
@@ -210,10 +257,25 @@ def compute_stats(db_path: Path) -> dict[str, Any]:
         }
         for f in fields
     }
+    stage_rates = {
+        s: {
+            f: {
+                "identified": stage_cum_counts[s][f],
+                "added": stage_new_counts[s][f],
+                "total": total,
+                "rate_pct": round((stage_cum_counts[s][f] / total) * 100, 1) if total else 0.0,
+            }
+            for f in id_fields
+        }
+        for s in stages_order
+    }
 
     return {
         "total_videos": total,
         "field_rates": field_rates,
+        "stage_rates": stage_rates,
+        "conflicts_count": len(conflicts),
+        "conflicts": conflicts,
         "confidence_breakdown": confidence_breakdown,
         "agent_counts": dict(
             sorted(full_agent_table.items(), key=lambda x: (-x[1], x[0]))

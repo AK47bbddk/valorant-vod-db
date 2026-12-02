@@ -164,3 +164,35 @@ def test_start_sec_migration_search_and_delete_channels(tmp_path: Path, capsys):
     out = capsys.readouterr().out
     assert "t=1845s" in out
     assert "&t=1845s" in out
+
+
+def test_compute_stats_stage_rates_and_conflicts(tmp_path: Path):
+    db_path = tmp_path / "stage_stats.db"
+    upsert_videos(
+        db_path,
+        [
+            {
+                "video_id": "s1",
+                "url": "https://www.youtube.com/watch?v=s1",
+                "title": "Sample 1",
+                "channel": "Ch",
+                "player": "TenZ",
+                "agent": "Jett",
+                "map": "unknown",
+                "patch": "13.11",
+                "published_at": "2026-12-01",
+                "thumbnail_url": "",
+                "views": 10,
+                "confidence_json": json.dumps({"agent": "high", "map": "none", "player": "medium", "patch": "medium"}),
+                "source_evidence": json.dumps({
+                    "stages": {"agent": "baseline", "map": "none", "player": "stage1"},
+                    "conflicts": {"map": {"candidates": [{"stage": "stage1", "value": "Bind"}, {"stage": "stage2", "value": "Haven"}]}},
+                }),
+            }
+        ],
+    )
+    stats = compute_stats(db_path)
+    assert stats["stage_rates"]["baseline"]["agent"]["identified"] == 1
+    assert stats["stage_rates"]["baseline"]["player"]["identified"] == 0
+    assert stats["stage_rates"]["stage1"]["player"]["identified"] == 1
+    assert stats["conflicts_count"] == 1

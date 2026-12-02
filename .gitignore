@@ -3,6 +3,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 thumbnails/
+storyboards/
 vod.db
 raw_videos.json
 pending_vision.json

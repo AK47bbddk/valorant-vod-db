@@ -9,7 +9,7 @@ from pathlib import Path
 
 from valorant_vod_db.collector import collect_all
 from valorant_vod_db.db import compute_stats, search_videos, upsert_videos
-from valorant_vod_db.identifier import identify_videos
+from valorant_vod_db.identifier import apply_stage1_to_db, identify_videos
 from valorant_vod_db.web import run_server
 
 
@@ -49,6 +49,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve = sub.add_parser("serve", help="Start local Web UI server")
     p_serve.add_argument("--host", type=str, default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
+
+    # identify-stage1
+    p_s1 = sub.add_parser("identify-stage1", help="Run Stage 1 text expansion and prepare assets")
+    p_s1.add_argument("--raw-cache", type=Path, default=Path("raw_videos.json"))
+    p_s1.add_argument("--player-handles", type=Path, default=Path("player_handles.yaml"))
+    p_s1.add_argument("--pending-vision", type=Path, default=Path("pending_vision.json"))
+    p_s1.add_argument("--thumbs-dir", type=Path, default=Path("thumbnails"))
+    p_s1.add_argument("--storyboards-dir", type=Path, default=Path("storyboards"))
 
     return parser
 
@@ -116,6 +124,14 @@ def main(argv: list[str] | None = None) -> int:
                 f"  {field:7s}: {info['identified']}/{info['total']} ({info['rate_pct']}%) "
                 f"[high={conf['high']}, medium={conf['medium']}, none={conf['none']}]"
             )
+        print("\nStage Cumulative Rates:")
+        for stage, fields_map in stats.get("stage_rates", {}).items():
+            parts = [
+                f"{f}={d['identified']}/{d['total']} ({d['rate_pct']}%, +{d['added']})"
+                for f, d in fields_map.items()
+            ]
+            print(f"  {stage:8s}: " + " | ".join(parts))
+        print(f"\nConflicts: {stats.get('conflicts_count', 0)}")
         print("\nAgent Counts:")
         for agent, cnt in stats["agent_counts"].items():
             print(f"  {agent:12s}: {cnt}")
@@ -123,6 +139,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "serve":
         run_server(args.db, host=args.host, port=args.port)
+        return 0
+
+    if args.command == "identify-stage1":
+        summary = apply_stage1_to_db(
+            db_path=args.db,
+            raw_cache_path=args.raw_cache,
+            player_handles_path=args.player_handles,
+            pending_vision_path=args.pending_vision,
+            thumbs_dir=args.thumbs_dir,
+            storyboards_dir=args.storyboards_dir,
+        )
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
 
     return 1
