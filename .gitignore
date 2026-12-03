@@ -11,4 +11,5 @@ update.log
 slow_backfill.log
 slow_backfill_queue.json
 slow_backfill_state.json
+audit_progress/
 .env
