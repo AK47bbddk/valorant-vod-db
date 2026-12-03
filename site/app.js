@@ -44,7 +44,16 @@ function escapeHtml(s) {
   ));
 }
 
+function updateActiveFilterStyles() {
+  for (const id of ["agent", "map", "patch", "player", "query"]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.classList.toggle("is-active", el.value.trim() !== "");
+  }
+}
+
 function renderVideos() {
+  updateActiveFilterStyles();
   const agent = document.getElementById("agent").value;
   const mapName = document.getElementById("map").value;
   const patch = document.getElementById("patch").value;
@@ -83,25 +92,25 @@ function renderVideos() {
   }
 
   grid.innerHTML = filtered.map((v) => {
-    const tsBadge = (v.start_sec !== null && v.start_sec !== undefined)
-      ? `<span class="badge">開始: ${formatStartSec(v.start_sec)}</span>`
-      : "";
+    const details = [
+      v.player,
+      v.agent,
+      v.map,
+      `Patch ${v.patch}`,
+    ];
+    if (v.start_sec !== null && v.start_sec !== undefined) {
+      details.push(`開始 ${formatStartSec(v.start_sec)}`);
+    }
     const safeUrl = escapeHtml(v.url);
     const safeThumb = escapeHtml(v.thumbnail_url);
     return `
       <article class="card">
-        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">
+        <a class="card-thumb" href="${safeUrl}" target="_blank" rel="noopener noreferrer">
           <img src="${safeThumb}" alt="${escapeHtml(v.title)}" loading="lazy" />
         </a>
         <div class="card-body">
           <a class="card-title" href="${safeUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(v.title)}</a>
-          <div class="badges">
-            <span class="badge agent">${escapeHtml(v.agent)}</span>
-            <span class="badge map">${escapeHtml(v.map)}</span>
-            <span class="badge patch">Patch ${escapeHtml(v.patch)}</span>
-            <span class="badge player">${escapeHtml(v.player)}</span>
-            ${tsBadge}
-          </div>
+          <p class="card-details">${details.map((item) => escapeHtml(item)).join(" / ")}</p>
           <div class="meta">
             <span>${escapeHtml(v.channel)}</span>
             <span>${escapeHtml(v.published_at)} ・ ${Number(v.views || 0).toLocaleString()}回視聴</span>

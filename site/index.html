@@ -7,47 +7,56 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <div>
-      <h1><span>VALORANT</span> ランクVOD検索DB <small>(Immortal+ / Radiant / Pro)</small></h1>
-      <p class="subtitle">プロ・高レート帯のYouTubeランク戦VODをエージェント・マップ・選手・パッチで検索</p>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>VALORANT ランクVOD検索DB</h1>
+        <p class="subtitle">高レート帯・プロ選手のYouTubeランク戦VODをエージェント・マップ・選手・パッチで検索</p>
+      </div>
+      <div class="stats" id="stats">読み込み中...</div>
     </div>
-    <div class="stats" id="stats">読み込み中...</div>
   </header>
 
   <section class="filters" aria-label="検索フィルター">
-    <select id="agent" aria-label="エージェント">
-      <option value="">すべてのエージェント</option>
-    </select>
-    <select id="map" aria-label="マップ">
-      <option value="">すべてのマップ</option>
-    </select>
-    <select id="patch" aria-label="パッチ">
-      <option value="">すべてのパッチ</option>
-    </select>
-    <select id="player" aria-label="選手">
-      <option value="">すべての選手</option>
-    </select>
-    <select id="sort" aria-label="並び替え">
-      <option value="date_desc">投稿日が新しい順</option>
-      <option value="views_desc">再生数が多い順</option>
-    </select>
-    <input id="query" type="text" placeholder="タイトル・選手・チャンネルで検索..." aria-label="キーワード検索" />
-    <button id="searchBtn" type="button">検索</button>
-    <button id="resetBtn" class="secondary" type="button">リセット</button>
+    <div class="container filters-inner">
+      <select id="agent" aria-label="エージェント">
+        <option value="">すべてのエージェント</option>
+      </select>
+      <select id="map" aria-label="マップ">
+        <option value="">すべてのマップ</option>
+      </select>
+      <select id="patch" aria-label="パッチ">
+        <option value="">すべてのパッチ</option>
+      </select>
+      <select id="player" aria-label="選手">
+        <option value="">すべての選手</option>
+      </select>
+      <select id="sort" aria-label="並び替え">
+        <option value="date_desc">投稿日が新しい順</option>
+        <option value="views_desc">再生数が多い順</option>
+      </select>
+      <input id="query" type="text" placeholder="タイトル・選手・チャンネルで検索..." aria-label="キーワード検索" />
+      <div class="filter-actions">
+        <button id="searchBtn" type="button">検索</button>
+        <button id="resetBtn" class="secondary" type="button">リセット</button>
+      </div>
+    </div>
   </section>
 
-  <div class="toolbar">
-    <span id="resultCount">0件表示</span>
-  </div>
+  <main class="container main-content">
+    <div class="toolbar">
+      <span id="resultCount">0件表示</span>
+    </div>
+    <div class="grid" id="results"></div>
+  </main>
 
-  <main class="grid" id="results"></main>
-
-  <footer>
-    <p>
-      データ出典: YouTube各公開チャンネルへのリンク集です（動画本体のホスティング・再配布は行っていません）。
-      デスマッチ／チームデスマッチを除き、エージェント・マップ・選手・パッチが確定済みの動画のみ掲載しています。
-    </p>
+  <footer class="site-footer">
+    <div class="container">
+      <p>
+        データ出典: YouTube各公開チャンネルへのリンク集です（動画本体のホスティング・再配布は行っていません）。
+        デスマッチ／チームデスマッチを除き、エージェント・マップ・選手・パッチが確定済みの動画のみ掲載しています。
+      </p>
+    </div>
   </footer>
 
   <script src="data/videos.js"></script>
