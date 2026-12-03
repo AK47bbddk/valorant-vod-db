@@ -7,7 +7,7 @@ import os
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -206,6 +206,7 @@ def infer_patch(published_at: str, patch_table: list[dict[str, str]]) -> tuple[s
 
 def fuse_field_candidates(
     candidates: list[dict[str, str]],
+    min_confirm_confidence: str = "low",
 ) -> tuple[str, str, str, str, dict[str, Any] | None]:
     """Fuse multi-stage field candidates according to v1.3 specification.
 
@@ -213,9 +214,12 @@ def fuse_field_candidates(
     - Higher confidence wins; on tie, earlier stage wins.
     - If candidates disagree and none has 'high' confidence, return 'unknown'
       and report a conflict.
+    - When min_confirm_confidence > 'low', candidates below the threshold cannot
+      confirm a value on their own and are ignored if stronger candidates exist.
 
     Returns (value, confidence, evidence, winning_stage, conflict_detail).
     """
+    min_rank = CONFIDENCE_RANK.get(min_confirm_confidence, 1)
     valid: list[dict[str, str]] = [
         c
         for c in candidates
@@ -225,6 +229,26 @@ def fuse_field_candidates(
     ]
     if not valid:
         return "unknown", "none", "no_match", "none", None
+
+    strong_enough = [
+        c for c in valid if CONFIDENCE_RANK.get(c.get("confidence", "none"), 0) >= min_rank
+    ]
+    if not strong_enough:
+        best_low = min(
+            valid,
+            key=lambda c: (
+                -CONFIDENCE_RANK.get(c.get("confidence", "none"), 0),
+                STAGE_ORDER.get(c.get("stage", "stage3"), 99),
+            ),
+        )
+        return (
+            "unknown",
+            "none",
+            f"unconfirmed_{best_low.get('confidence', 'low')}:{best_low['value']}({best_low.get('evidence', '')})",
+            "none",
+            None,
+        )
+    valid = strong_enough
 
     distinct_vals: dict[str, str] = {}
     for c in valid:
@@ -556,17 +580,186 @@ def learn_channel_title_templates(videos: list[dict[str, Any]]) -> dict[str, dic
     return templates
 
 
+_AGENT_DESC_BOILERPLATE_SECTION_RE = re.compile(
+    r"^\s*(?:settings\s*(?:&|and)\s*info|pc\s*specs?|specs?|gear|peripherals?|setup|equipment|"
+    r"socials?|social\s*links?|links?|credits?|sponsors?|timestamps?|chapters?|"
+    r"使用デバイス|使用機材|設定|クレジット|スポンサー)\s*[:：]\s*$",
+    re.IGNORECASE,
+)
+_AGENT_DESC_LINE_LABEL_RE = re.compile(
+    r"^\s*[-*•]?\s*(?:mouse|mousepad|keyboard|headset|earbuds|iem|monitor|mic|microphone|webcam|chair|"
+    r"sens|sensitivity|dpi|edpi|polling|crosshair|res|resolution|aspect|fov|gpu|cpu|ram|pc|"
+    r"credit|credits|edited\s+by|video\s+edited\s+by|thumbnail(?:\s+by)?|music|bgm|sponsor|sponsored|"
+    r"contact|email|business|twitch|twitter|instagram|tiktok|discord|youtube|scoreboard|tracker|"
+    r"マウス|キーボード|マウスパッド|ヘッドセット|モニター|感度|クロスヘア|解像度|機材|デバイス|周辺機器|"
+    r"クレジット|スポンサー|提供|連絡先|お仕事の依頼|使用bgm)\s*[:：]",
+    re.IGNORECASE,
+)
+_AGENT_DESC_GEAR_BRAND_RE = re.compile(
+    r"(?:\b(?:razer|logitech|zowie|finalmouse|lamzu|pulsar|wlmouse|wooting|steelseries|hyperx|"
+    r"corsair|benq|artisan|skypad|wallhack|vaxee|endgame|nuphy|keychron|deathadder|superlight|"
+    r"viper\s+(?:mini|v[234]|pro|ultimate|8khz|wired|wireless))\b|"
+    r"マウス|キーボード|マウスパッド|クロスヘア|周辺機器|使用デバイス)",
+    re.IGNORECASE,
+)
+_AGENT_DESC_SOCIAL_BOILERPLATE_RE = re.compile(
+    r"(?:twitch\.tv/|x\.com/|twitter\.com/|youtube\.com/@|instagram\.com/|tiktok\.com/|discord\.gg/|"
+    r"tracker\.gg/|playvalorant\.com|subscribe\s+for\s+more|like\s+and\s+subscribe|"
+    r"sponsored\s+by|use\s+code\s+|affiliate\s+link)",
+    re.IGNORECASE,
+)
+_AGENT_DESC_INLINE_GEAR_RE = re.compile(
+    r"(?:\b(?:mouse|keyboard|mousepad|sens|sensitivity|dpi|edpi|crosshair|razer|logitech|zowie|"
+    r"lamzu|finalmouse|wooting|gear|peripherals?|specs?|mini|v[234]\s*pro|8khz|wireless|wired)\b|"
+    r"マウス|キーボード|感度|クロスヘア|機材|デバイス)",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+_HASHTAG_RE = re.compile(r"(?<!\w)#[A-Za-z0-9_\u3040-\u30ff\u4e00-\u9fff]+")
+
+_NON_AGENT_TITLE_PHRASES_RE = re.compile(
+    r"(?:\bmap\s+veto\b|\bveto\s+(?:phase|system|process|maps?)\b|\bban/?veto\b|"
+    r"\bfade\s+(?:away|out|in|to\s+black|into)\b|\bhush\s+(?:up|now|hush)\b|"
+    r"\bsage\s+mode\b|\biso\s+\d+\b)",
+    re.IGNORECASE,
+)
+_TITLE_OPPONENT_PREFIX_RE = re.compile(
+    r"(?:\b(?:vs\.?|versus|against|ft\.?|feat\.?)|w/)\s+(?:\S+\s+){0,2}$",
+    re.IGNORECASE,
+)
+_TITLE_POV_PREFIX_RE = re.compile(
+    r"(?:\b(?:plays?|playing|locks?\s+in|locked\s+in|picks?|picked|on|with)\s+|\bde\s+)$",
+    re.IGNORECASE,
+)
+_TITLE_POV_SUFFIX_RE = re.compile(
+    r"^\s+(?:pov|gameplay|vod|masterclass|tech|on\s+(?:ascent|bind|haven|split|icebox|breeze|fracture|pearl|lotus|sunset|abyss|corrode|summit))\b",
+    re.IGNORECASE,
+)
+_TITLE_MAIN_SUFFIX_RE = re.compile(r"^\s+main\b", re.IGNORECASE)
+
+
+def clean_description_for_agent_match(description: str) -> str:
+    """Strip gear/settings, social links, hashtags, and boilerplate sections from description."""
+    if not description:
+        return ""
+    kept_lines: list[str] = []
+    in_boilerplate_section = False
+    for raw_line in description.splitlines():
+        line = _URL_RE.sub(" ", raw_line)
+        line = _HASHTAG_RE.sub(" ", line).strip()
+        if not line:
+            in_boilerplate_section = False
+            continue
+        if _AGENT_DESC_BOILERPLATE_SECTION_RE.match(line):
+            in_boilerplate_section = True
+            continue
+        if in_boilerplate_section:
+            continue
+        if (
+            _AGENT_DESC_LINE_LABEL_RE.match(line)
+            or _AGENT_DESC_GEAR_BRAND_RE.search(line)
+            or _AGENT_DESC_SOCIAL_BOILERPLATE_RE.search(line)
+        ):
+            continue
+        kept_lines.append(line)
+    return "\n".join(kept_lines)
+
+
+def _find_all_alias_spans(text: str, aliases_map: dict[str, list[str]]) -> list[tuple[int, int, str, str]]:
+    """Find all (start, end, canonical, alias) spans in text, resolving overlaps by longest match."""
+    if not text:
+        return []
+    low = text.lower()
+    raw_spans: list[tuple[int, int, str, str]] = []
+    for canonical, aliases in aliases_map.items():
+        for alias in aliases:
+            a_low = alias.lower()
+            if alias.isascii():
+                pat = r"(?<![a-z0-9])" + re.escape(a_low) + r"(?![a-z0-9])"
+            else:
+                pat = re.escape(a_low)
+            for m in re.finditer(pat, low):
+                raw_spans.append((m.start(), m.end(), canonical, alias))
+    raw_spans.sort(key=lambda x: (x[0], -(x[1] - x[0])))
+    deduped: list[tuple[int, int, str, str]] = []
+    last_end = -1
+    for span in raw_spans:
+        if span[0] >= last_end:
+            deduped.append(span)
+            last_end = span[1]
+    return deduped
+
+
+def match_agent_from_description(description: str) -> tuple[str | None, str | None]:
+    """Match an agent in description after stripping gear/settings/social/template context."""
+    cleaned = clean_description_for_agent_match(description)
+    if not cleaned:
+        return None, None
+    for start, end, canonical, alias in _find_all_alias_spans(cleaned, AGENT_ALIASES):
+        window = cleaned[max(0, start - 40) : min(len(cleaned), end + 40)]
+        if _AGENT_DESC_INLINE_GEAR_RE.search(window):
+            continue
+        return canonical, alias
+    return None, None
+
+
+def match_agent_from_title(title: str) -> tuple[str | None, str | None]:
+    """Match POV agent in title, prioritizing POV positions and excluding opponent/idiom mentions."""
+    if not title:
+        return None, None
+    masked = _NON_AGENT_TITLE_PHRASES_RE.sub(lambda m: " " * len(m.group(0)), title)
+    spans = _find_all_alias_spans(masked, AGENT_ALIASES)
+    if not spans:
+        return None, None
+
+    opp_paren_ranges = [(m.start(), m.end()) for m in _OPPONENT_PAREN_RE.finditer(masked)]
+    best: tuple[int, int, str, str] | None = None
+    for start, end, canonical, alias in spans:
+        score = 0
+        if any(ps <= start and end <= pe for ps, pe in opp_paren_ranges):
+            score -= 100
+
+        # Check local segment (since last ' - ' or ' | ') for opponent/partner prefixes
+        seg_start = max(masked.rfind(" - ", 0, start), masked.rfind(" | ", 0, start))
+        local_left = masked[seg_start + 3 if seg_start >= 0 else 0 : start]
+        if _TITLE_OPPONENT_PREFIX_RE.search(local_left):
+            score -= 100
+
+        right = masked[end:]
+        if _TITLE_MAIN_SUFFIX_RE.match(right):
+            score -= 50
+
+        if _TITLE_POV_PREFIX_RE.search(local_left):
+            score += 40
+        if _TITLE_POV_SUFFIX_RE.match(right):
+            score += 30
+        if seg_start >= 0:
+            score += 20
+
+        cand = (score, -start, canonical, alias)
+        if best is None or cand > best:
+            best = cand
+
+    if best is None or best[0] <= -50:
+        return None, None
+    return best[2], best[3]
+
+
 def _identify_field_from_texts(
     title: str,
     description: str,
     ocr_text: str,
     aliases: dict[str, list[str]],
     chapters_text: str = "",
+    is_agent: bool = False,
 ) -> list[dict[str, str]]:
     """Collect multi-source text candidates for a field (Stage 1)."""
     candidates: list[dict[str, str]] = []
 
-    val, alias = match_dictionary(title, aliases)
+    if is_agent:
+        val, alias = match_agent_from_title(title)
+    else:
+        val, alias = match_dictionary(title, aliases)
     if val:
         candidates.append(
             {
@@ -577,12 +770,17 @@ def _identify_field_from_texts(
             }
         )
 
-    val, alias = match_dictionary(description, aliases)
+    if is_agent:
+        val, alias = match_agent_from_description(description)
+        desc_conf = "low"
+    else:
+        val, alias = match_dictionary(description, aliases)
+        desc_conf = "medium"
     if val:
         candidates.append(
             {
                 "value": val,
-                "confidence": "medium",
+                "confidence": desc_conf,
                 "evidence": f"description_match:{alias}",
                 "stage": "baseline",
             }
@@ -830,7 +1028,7 @@ def identify_videos(
         ocr_text = extract_thumbnail_ocr_text(thumb_path) if use_ocr and thumb_path else ""
 
         agent_cands = _identify_field_from_texts(
-            title, description, ocr_text, AGENT_ALIASES, chapters_text=chapters_text
+            title, description, ocr_text, AGENT_ALIASES, chapters_text=chapters_text, is_agent=True
         )
         map_cands = _identify_field_from_texts(
             title, description, ocr_text, MAP_ALIASES, chapters_text=chapters_text
@@ -886,7 +1084,7 @@ def identify_videos(
                         }
                     )
 
-        agent_pre, _, _, _, _ = fuse_field_candidates(agent_cands)
+        agent_pre, _, _, _, _ = fuse_field_candidates(agent_cands, min_confirm_confidence="medium")
         map_pre, _, _, _, _ = fuse_field_candidates(map_cands)
         if (agent_pre == "unknown" or map_pre == "unknown") and thumb_path and vision_available:
             vis = identify_with_gemini_vision(thumb_path)
@@ -909,7 +1107,9 @@ def identify_videos(
                     }
                 )
 
-        agent, agent_conf, agent_ev, agent_stage, agent_conflict = fuse_field_candidates(agent_cands)
+        agent, agent_conf, agent_ev, agent_stage, agent_conflict = fuse_field_candidates(
+            agent_cands, min_confirm_confidence="medium"
+        )
         vmap, map_conf, map_ev, map_stage, map_conflict = fuse_field_candidates(map_cands)
         player, player_conf, player_ev, player_stage, player_conflict = fuse_field_candidates(
             player_cands

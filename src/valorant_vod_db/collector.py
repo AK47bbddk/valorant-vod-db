@@ -33,6 +33,29 @@ _TITLE_TDM_MAP_CONTEXT_RE = re.compile(
     r"\b(tdm|death\s*match|warmup|mode|map)\b.*\b(district|glitch)\b",
     re.IGNORECASE,
 )
+_VALORANT_SIGNAL_RE = re.compile(
+    r"(?:\b(?:valorant|vct|radiant|immortal|ascendant|playvalorant)\b|ヴァロラント|tracker\.gg/valorant)",
+    re.IGNORECASE,
+)
+_NON_VALORANT_GAME_RE = re.compile(
+    r"(?:\b(?:gta\s*(?:6|vi|5|v|online)|grand\s+theft\s+auto|fortnite|apex\s+legends|overwatch(?:\s*2)?|"
+    r"counter-strike|cs2|cs:?go|league\s+of\s+legends|teamfight\s+tactics|minecraft|"
+    r"call\s+of\s+duty|warzone|marvel\s+rivals|escape\s+from\s+tarkov|pubg|rainbow\s+six|r6\s+siege|"
+    r"rocket\s+league|elden\s+ring|battlefield)\b|フォートナイト|エーペックス|オーバーウォッチ|マインクラフト|マイクラ)",
+    re.IGNORECASE,
+)
+
+
+def detect_non_valorant_game(title: str, description: str = "") -> tuple[bool, str]:
+    """Conservatively detect non-Valorant game videos when no Valorant signal is present."""
+    t = title or ""
+    d = description or ""
+    m = _NON_VALORANT_GAME_RE.search(t)
+    if not m:
+        return False, ""
+    if _VALORANT_SIGNAL_RE.search(f"{t}\n{d}"):
+        return False, ""
+    return True, f"non_valorant_game:{m.group(0)}"
 
 
 def detect_non_ranked_mode(
@@ -40,7 +63,10 @@ def detect_non_ranked_mode(
     description: str = "",
     map_name: str | None = None,
 ) -> tuple[bool, str]:
-    """Detect whether a video is DM/TDM (non-ranked) and return (excluded, reason)."""
+    """Detect whether a video is DM/TDM or non-Valorant (non-ranked) and return (excluded, reason)."""
+    non_val, non_val_reason = detect_non_valorant_game(title, description)
+    if non_val:
+        return True, non_val_reason
     if map_name and map_name.strip().title() in _TDM_MAPS:
         return True, f"tdm_map:{map_name.strip().title()}"
 
