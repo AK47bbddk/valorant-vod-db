@@ -1,7 +1,35 @@
 window.VOD_DB_DATA = {
-  "generated_at": "2026-12-03T06:09:19Z",
-  "total": 1052,
+  "generated_at": "2026-12-03T14:20:18Z",
+  "total": 1058,
   "videos": [
+    {
+      "video_id": "0bOCH3_QkIc",
+      "title": "FLORESCENT CLOVE SUMMIT PRO RADIANT VALORANT GAMEPLAY FULL MATCH VOD",
+      "url": "https://www.youtube.com/watch?v=0bOCH3_QkIc",
+      "channel": "Valorant DAILY",
+      "player": "florescent",
+      "agent": "Clove",
+      "map": "Summit",
+      "patch": "13.11",
+      "published_at": "2026-12-03",
+      "thumbnail_url": "https://i.ytimg.com/vi_webp/0bOCH3_QkIc/maxresdefault.webp",
+      "views": 581,
+      "start_sec": null
+    },
+    {
+      "video_id": "AG5VwCqZHjo",
+      "title": "SEN johnqt MVP Chamber🔫 Operator Agent VOD! ft. OXY vs. N4RRATE",
+      "url": "https://www.youtube.com/watch?v=AG5VwCqZHjo",
+      "channel": "Radiant Pro VODs",
+      "player": "Oxy",
+      "agent": "Chamber",
+      "map": "Haven",
+      "patch": "13.11",
+      "published_at": "2026-12-03",
+      "thumbnail_url": "https://i.ytimg.com/vi/AG5VwCqZHjo/maxresdefault.jpg",
+      "views": 44,
+      "start_sec": null
+    },
     {
       "video_id": "XiB5nKLzBFo",
       "title": "YAYSTER IS ABSOLUTELY UNSTOPPABLE ON CHAMBER | BIND RANKED GAMEPLAY",
@@ -14,6 +42,34 @@ window.VOD_DB_DATA = {
       "published_at": "2026-12-03",
       "thumbnail_url": "https://i.ytimg.com/vi_webp/XiB5nKLzBFo/maxresdefault.webp",
       "views": 32,
+      "start_sec": null
+    },
+    {
+      "video_id": "j8eYzrW25Ak",
+      "title": "300 IQ SOVA Tricks by FNATIC BOASTER | VALORANT CORRODE GAMEPLAY",
+      "url": "https://www.youtube.com/watch?v=j8eYzrW25Ak",
+      "channel": "Valorant DAILY",
+      "player": "Boaster",
+      "agent": "Sova",
+      "map": "Corrode",
+      "patch": "13.11",
+      "published_at": "2026-12-03",
+      "thumbnail_url": "https://i.ytimg.com/vi_webp/j8eYzrW25Ak/maxresdefault.webp",
+      "views": 27,
+      "start_sec": null
+    },
+    {
+      "video_id": "oijHq2G4fQY",
+      "title": "FUR C0M Doombringer Phoenix🔥 Haven Outplays VOD!",
+      "url": "https://www.youtube.com/watch?v=oijHq2G4fQY",
+      "channel": "Radiant Pro VODs",
+      "player": "C0M",
+      "agent": "Phoenix",
+      "map": "Haven",
+      "patch": "13.11",
+      "published_at": "2026-12-03",
+      "thumbnail_url": "https://i.ytimg.com/vi/oijHq2G4fQY/maxresdefault.jpg",
+      "views": 8,
       "start_sec": null
     },
     {
@@ -45,6 +101,20 @@ window.VOD_DB_DATA = {
       "start_sec": null
     },
     {
+      "video_id": "hmbYA_hpJ8A",
+      "title": "ENVY Demon1 MVP Cypher👁️‍🗨️ Aim Overkill VOD!",
+      "url": "https://www.youtube.com/watch?v=hmbYA_hpJ8A",
+      "channel": "Radiant Pro VODs",
+      "player": "Demon1",
+      "agent": "Cypher",
+      "map": "Bind",
+      "patch": "13.11",
+      "published_at": "2026-12-03",
+      "thumbnail_url": "https://i.ytimg.com/vi/hmbYA_hpJ8A/maxresdefault.jpg",
+      "views": 2,
+      "start_sec": null
+    },
+    {
       "video_id": "wk0GrS1t7Vg",
       "title": "NEW TEAM! CR Meiy Drops 29 FRAGS & #MATCHMVP on Neon | VALORANT Corrode Ranked",
       "url": "https://www.youtube.com/watch?v=wk0GrS1t7Vg",
@@ -55,6 +125,20 @@ window.VOD_DB_DATA = {
       "patch": "13.11",
       "published_at": "2026-12-03",
       "thumbnail_url": "https://i.ytimg.com/vi_webp/wk0GrS1t7Vg/maxresdefault.webp",
+      "views": 1,
+      "start_sec": null
+    },
+    {
+      "video_id": "rOHwMnj4fZg",
+      "title": "【日本語字幕】florescentのクローヴが32キル！アビス13–11の接戦を制す【MATCH MVP】",
+      "url": "https://www.youtube.com/watch?v=rOHwMnj4fZg",
+      "channel": "世界のヴァロ視点 | RADIANT VIEW",
+      "player": "florescent",
+      "agent": "Clove",
+      "map": "Abyss",
+      "patch": "13.11",
+      "published_at": "2026-12-03",
+      "thumbnail_url": "https://i.ytimg.com/vi/rOHwMnj4fZg/maxresdefault.jpg",
       "views": 1,
       "start_sec": null
     },
