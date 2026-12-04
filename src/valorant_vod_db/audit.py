@@ -159,47 +159,72 @@ def create_contact_sheet(
     return mapping
 
 
-def classify_root_cause(source_evidence_str: str | None) -> dict[str, str]:
-    """Classify which pipeline stage assigned the agent label and what matched."""
+CANONICAL_MAPS = [
+    "Ascent", "Bind", "Haven", "Split", "Icebox", "Breeze", "Fracture",
+    "Pearl", "Lotus", "Sunset", "Abyss", "Corrode", "Summit",
+]
+
+
+def find_existing_storyboards(video_id: str, storyboards_dir: Path) -> list[Path]:
+    """Return sorted paths to existing storyboard sheets for video_id or its base ID."""
+    if not storyboards_dir.exists():
+        return []
+    bvid = base_video_id(video_id)
+    found: list[Path] = []
+    for vid in dict.fromkeys((video_id, bvid)):
+        matches = sorted(p for p in storyboards_dir.glob(f"{vid}_sb*.jpg") if p.is_file() and p.stat().st_size > 0)
+        if matches:
+            found.extend(matches)
+            break
+    return found
+
+
+def classify_root_cause(source_evidence_str: str | None, field: str = "agent") -> dict[str, str]:
+    """Classify which pipeline stage assigned the field label and what matched."""
     try:
         ev = json.loads(source_evidence_str or "{}")
     except json.JSONDecodeError:
         return {"stage": "unknown", "raw_evidence": str(source_evidence_str or ""), "match_detail": "invalid_json"}
 
-    agent_ev = str(ev.get("agent") or "")
-    if not agent_ev or "no_match" in agent_ev and "vision:" not in agent_ev:
-        return {"stage": "unidentified", "raw_evidence": agent_ev, "match_detail": agent_ev or "empty"}
+    field_ev = str(ev.get(field) or "")
+    if not field_ev or ("no_match" in field_ev and "vision:" not in field_ev and not field_ev.endswith("; vision")):
+        return {"stage": "unidentified", "raw_evidence": field_ev, "match_detail": field_ev or "empty"}
 
-    lower = agent_ev.lower()
+    lower = field_ev.lower()
     if lower.startswith("stage3:") or "storyboard" in lower:
-        return {"stage": "storyboard", "raw_evidence": agent_ev, "match_detail": agent_ev}
+        return {"stage": "storyboard", "raw_evidence": field_ev, "match_detail": field_ev}
 
     if (
         lower.startswith("stage2:")
         or lower.startswith("vision_thumb")
         or "vision:stage2" in lower
+        or "; vision:" in lower
         or lower.endswith("; vision")
     ):
-        return {"stage": "thumbnail_vision", "raw_evidence": agent_ev, "match_detail": agent_ev}
+        return {"stage": "thumbnail_vision", "raw_evidence": field_ev, "match_detail": field_ev}
 
     if lower.startswith("title_match:"):
-        return {"stage": "text", "raw_evidence": agent_ev, "match_detail": f"title_match ({agent_ev.split(':', 1)[1]})"}
+        return {"stage": "text", "raw_evidence": field_ev, "match_detail": f"title_match ({field_ev.split(':', 1)[1]})"}
     if lower.startswith("description_match:"):
-        return {"stage": "text", "raw_evidence": agent_ev, "match_detail": f"description_match ({agent_ev.split(':', 1)[1]})"}
+        return {"stage": "text", "raw_evidence": field_ev, "match_detail": f"description_match ({field_ev.split(':', 1)[1]})"}
     if lower.startswith("thumbnail_ocr:"):
-        return {"stage": "text", "raw_evidence": agent_ev, "match_detail": f"thumbnail_ocr ({agent_ev.split(':', 1)[1]})"}
+        return {"stage": "text", "raw_evidence": field_ev, "match_detail": f"thumbnail_ocr ({field_ev.split(':', 1)[1]})"}
     if lower.startswith("stage1:"):
-        return {"stage": "text", "raw_evidence": agent_ev, "match_detail": agent_ev}
+        return {"stage": "text", "raw_evidence": field_ev, "match_detail": field_ev}
 
-    return {"stage": "other", "raw_evidence": agent_ev, "match_detail": agent_ev}
+    return {"stage": "other", "raw_evidence": field_ev, "match_detail": field_ev}
 
 
-def build_confusion_matrix(records: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
-    """Build confusion matrix[current_agent][blind_agent] = count."""
+def build_confusion_matrix(
+    records: list[dict[str, Any]],
+    current_key: str = "current_agent",
+    blind_key: str = "blind_agent",
+) -> dict[str, dict[str, int]]:
+    """Build confusion matrix[current_label][blind_label] = count."""
     matrix: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for rec in records:
-        cur = rec.get("current_agent") or "unknown"
-        blind = rec.get("blind_agent") or "unknown"
+        cur = rec.get(current_key) or "unknown"
+        blind = rec.get(blind_key) or "unknown"
         matrix[cur][blind] += 1
     return {k: dict(sorted(v.items(), key=lambda x: (-x[1], x[0]))) for k, v in sorted(matrix.items())}
 
@@ -271,6 +296,63 @@ def apply_audit_fixes(db_path: Path, fixes: list[dict[str, Any]]) -> int:
                 "UPDATE videos SET agent = ?, confidence_json = ?, source_evidence = ? WHERE video_id = ?",
                 (
                     fix["new_agent"],
+                    json.dumps(conf, ensure_ascii=False),
+                    json.dumps(ev, ensure_ascii=False),
+                    vid,
+                ),
+            )
+            updated += 1
+        conn.commit()
+    return updated
+
+
+def apply_map_audit_fixes(db_path: Path, fixes: list[dict[str, Any]]) -> int:
+    """Apply high-confidence map corrections to vod.db and record v2.6 audit evidence.
+
+    Each item in `fixes` must have: `video_id`, `new_map`, `reason`, `image_type`.
+    Only updates `map`, `confidence_json['map']`, and `source_evidence`.
+    """
+    if not fixes:
+        return 0
+
+    now_iso = datetime.now(JST).isoformat(timespec="seconds")
+    updated = 0
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        for fix in fixes:
+            vid = fix["video_id"]
+            row = conn.execute(
+                "SELECT map, confidence_json, source_evidence FROM videos WHERE video_id = ?",
+                (vid,),
+            ).fetchone()
+            if row is None:
+                continue
+
+            old_map = row["map"]
+            try:
+                conf = json.loads(row["confidence_json"] or "{}")
+            except json.JSONDecodeError:
+                conf = {}
+            try:
+                ev = json.loads(row["source_evidence"] or "{}")
+            except json.JSONDecodeError:
+                ev = {}
+
+            conf["map"] = "high"
+            ev["map_before_v2_6_audit"] = ev.get("map")
+            ev["map"] = f"audit_v2_6:{fix['image_type']}:{old_map}->{fix['new_map']}"
+            ev["audit_v2_6"] = {
+                "old_map": old_map,
+                "new_map": fix["new_map"],
+                "reason": fix["reason"],
+                "image_type": fix["image_type"],
+                "audited_at": now_iso,
+            }
+
+            conn.execute(
+                "UPDATE videos SET map = ?, confidence_json = ?, source_evidence = ? WHERE video_id = ?",
+                (
+                    fix["new_map"],
                     json.dumps(conf, ensure_ascii=False),
                     json.dumps(ev, ensure_ascii=False),
                     vid,

@@ -11,11 +11,13 @@ from PIL import Image
 
 from valorant_vod_db.audit import (
     apply_audit_fixes,
+    apply_map_audit_fixes,
     base_video_id,
     build_confusion_matrix,
     classify_root_cause,
     create_contact_sheet,
     download_missing_thumbnails,
+    find_existing_storyboards,
     find_existing_thumbnail,
     load_all_progress,
     save_batch_progress,
@@ -129,3 +131,70 @@ def test_batch_progress_and_apply_audit_fixes(tmp_path: Path) -> None:
     ev = json.loads(row[2])
     assert ev["agent_before_v2_3_audit"] == "description_match:viper"
     assert ev["audit_v2_3"]["new_agent"] == "Clove"
+
+
+def test_map_audit_helpers_and_apply_fixes(tmp_path: Path) -> None:
+    sb_dir = tmp_path / "storyboards"
+    sb_dir.mkdir()
+    sb0 = sb_dir / "v1_sb0.jpg"
+    sb1 = sb_dir / "v1_sb1.jpg"
+    sb0.write_bytes(b"sb0")
+    sb1.write_bytes(b"sb1")
+    assert find_existing_storyboards("v1#m1", sb_dir) == [sb0, sb1]
+    assert find_existing_storyboards("missing", sb_dir) == []
+
+    ev_title = json.dumps({"map": "title_match:lotus"})
+    ev_s2 = json.dumps({"map": "stage2:thumb_map:Lotus"})
+    ev_s3 = json.dumps({"map": "stage3:sb_map:Lotus"})
+    ev_vis = json.dumps({"map": "no_match_in_title_desc_ocr; vision_api_key_not_configured; vision"})
+    assert classify_root_cause(ev_title, field="map")["stage"] == "text"
+    assert classify_root_cause(ev_s2, field="map")["stage"] == "thumbnail_vision"
+    assert classify_root_cause(ev_s3, field="map")["stage"] == "storyboard"
+    assert classify_root_cause(ev_vis, field="map")["stage"] == "thumbnail_vision"
+
+    cm = build_confusion_matrix(
+        [
+            {"current_map": "Lotus", "blind_map": "Bind"},
+            {"current_map": "Lotus", "blind_map": "Haven"},
+            {"current_map": "Bind", "blind_map": "Lotus"},
+        ],
+        current_key="current_map",
+        blind_key="blind_map",
+    )
+    assert cm["Lotus"] == {"Bind": 1, "Haven": 1}
+    assert cm["Bind"] == {"Lotus": 1}
+
+    db_path = tmp_path / "test_map.db"
+    init_db(db_path)
+    upsert_videos(db_path, [{
+        "video_id": "v1",
+        "url": "https://youtu.be/v1",
+        "title": "Test Map",
+        "channel": "Chan",
+        "player": "Player1",
+        "agent": "Clove",
+        "map": "Lotus",
+        "patch": "13.10",
+        "published_at": "2026-11-20",
+        "thumbnail_url": "https://i.ytimg.com/vi/v1/hqdefault.jpg",
+        "views": 100,
+        "confidence_json": json.dumps({"agent": "high", "map": "medium"}),
+        "source_evidence": json.dumps({"agent": "title_match:clove", "map": "title_match:lotus"}),
+    }])
+
+    updated = apply_map_audit_fixes(db_path, [{
+        "video_id": "v1",
+        "new_map": "Bind",
+        "reason": "Bind minimap with teleporters",
+        "image_type": "thumbnail",
+    }])
+    assert updated == 1
+
+    with sqlite3.connect(db_path) as conn:
+        row = conn.execute("SELECT map, agent, confidence_json, source_evidence FROM videos WHERE video_id='v1'").fetchone()
+    assert row[0] == "Bind"
+    assert row[1] == "Clove"
+    assert json.loads(row[2])["map"] == "high"
+    ev = json.loads(row[3])
+    assert ev["map_before_v2_6_audit"] == "title_match:lotus"
+    assert ev["audit_v2_6"]["new_map"] == "Bind"
