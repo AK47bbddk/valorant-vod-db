@@ -13,6 +13,8 @@ from typing import Any
 import requests
 from PIL import Image, ImageDraw, ImageFont
 
+from valorant_vod_db.corrections import load_corrections, resolve_corrections_path
+
 JST = timezone(timedelta(hours=9))
 
 THUMB_EXTENSIONS = ("jpg", "jpeg", "webp", "png")
@@ -259,11 +261,14 @@ def apply_audit_fixes(db_path: Path, fixes: list[dict[str, Any]]) -> int:
         return 0
 
     now_iso = datetime.now(JST).isoformat(timespec="seconds")
+    corrections = load_corrections(resolve_corrections_path(db_path))
     updated = 0
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
         for fix in fixes:
             vid = fix["video_id"]
+            if "agent" in corrections.get(vid, {}).get("fields", {}):
+                continue
             row = conn.execute(
                 "SELECT agent, confidence_json, source_evidence FROM videos WHERE video_id = ?",
                 (vid,),
@@ -280,6 +285,8 @@ def apply_audit_fixes(db_path: Path, fixes: list[dict[str, Any]]) -> int:
                 ev = json.loads(row["source_evidence"] or "{}")
             except json.JSONDecodeError:
                 ev = {}
+            if (ev.get("stages") or {}).get("agent") == "admin" or "admin_correction:" in str(ev.get("agent") or ""):
+                continue
 
             conf["agent"] = "high"
             ev["agent_before_v2_3_audit"] = ev.get("agent")
@@ -316,11 +323,14 @@ def apply_map_audit_fixes(db_path: Path, fixes: list[dict[str, Any]]) -> int:
         return 0
 
     now_iso = datetime.now(JST).isoformat(timespec="seconds")
+    corrections = load_corrections(resolve_corrections_path(db_path))
     updated = 0
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
         for fix in fixes:
             vid = fix["video_id"]
+            if "map" in corrections.get(vid, {}).get("fields", {}):
+                continue
             row = conn.execute(
                 "SELECT map, confidence_json, source_evidence FROM videos WHERE video_id = ?",
                 (vid,),
@@ -337,6 +347,8 @@ def apply_map_audit_fixes(db_path: Path, fixes: list[dict[str, Any]]) -> int:
                 ev = json.loads(row["source_evidence"] or "{}")
             except json.JSONDecodeError:
                 ev = {}
+            if (ev.get("stages") or {}).get("map") == "admin" or "admin_correction:" in str(ev.get("map") or ""):
+                continue
 
             conf["map"] = "high"
             ev["map_before_v2_6_audit"] = ev.get("map")

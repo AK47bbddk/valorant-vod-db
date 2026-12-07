@@ -1,0 +1,15 @@
+# Valorant ランクVOD検索DB — 管理者手動修正 (Admin Corrections)
+#
+# 日次更新 (update.py) や再特定 (identify / stage1 / stage2 / v1.4) で上書きされず、
+# 公開JSON生成 (vod-db export-site) および DB 適用時に最優先で反映されます。
+#
+# 書き方（動画IDと正しい値を1行書くだけ）:
+#   <video_id>: { map: Bind }
+#   <video_id>: { map: Haven, agent: Jett, player: TenZ }
+#   <video_id>: { map: Sunset, note: "2026-12-07 目視確認" }
+#
+# 対象フィールド: map, agent, player, patch（省略したフィールドは自動判定値を維持）
+# 動画IDは YouTube URL の `v=` 後ろの11文字（複数試合分割動画は `xxxxxxxxxxx#m1`）。
+# 修正後は `vod-db export-site`（または次回の `python update.py`）で公開JSONに反映されます。
+
+corrections: {}

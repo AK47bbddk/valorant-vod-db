@@ -9,6 +9,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from valorant_vod_db.corrections import (
+    apply_corrections_to_records,
+    load_corrections,
+    resolve_corrections_path,
+)
 from valorant_vod_db.dictionaries import AGENT_ALIASES
 
 SCHEMA_SQL = """
@@ -75,7 +80,11 @@ def delete_videos(db_path: Path, video_ids: list[str]) -> int:
         return cur.rowcount
 
 
-def upsert_videos(db_path: Path, videos: list[dict[str, Any]]) -> int:
+def upsert_videos(
+    db_path: Path,
+    videos: list[dict[str, Any]],
+    corrections_path: Path | None = None,
+) -> int:
     """Insert or update video records in SQLite. Returns number of upserted rows."""
     init_db(db_path)
     normalized = [
@@ -87,6 +96,10 @@ def upsert_videos(db_path: Path, videos: list[dict[str, Any]]) -> int:
         }
         for v in videos
     ]
+    corr_path = resolve_corrections_path(db_path, corrections_path)
+    corrections = load_corrections(corr_path)
+    if corrections:
+        normalized = apply_corrections_to_records(normalized, corrections)
     sql = """
     INSERT INTO videos (
         video_id, url, title, channel, player, agent, map, patch,
@@ -311,26 +324,43 @@ def get_existing_video_ids(db_path: Path) -> set[str]:
     return ids
 
 
-def export_confirmed_videos(db_path: Path, out_json_path: Path) -> dict[str, Any]:
-    """Export confirmed-only videos (all required fields identified) to JSON and companion JS."""
+def export_confirmed_videos(
+    db_path: Path,
+    out_json_path: Path,
+    corrections_path: Path | None = None,
+) -> dict[str, Any]:
+    """Export confirmed-only videos (all required fields identified) to JSON and companion JS.
+
+    Admin corrections in corrections.yaml take highest priority over DB values before filtering.
+    """
     init_db(db_path)
+    corr_path = resolve_corrections_path(db_path, corrections_path)
+    corrections = load_corrections(corr_path)
+
     sql = """
     SELECT video_id, url, title, channel, player, agent, map, patch,
            published_at, thumbnail_url, views, start_sec
     FROM videos
-    WHERE agent IS NOT NULL AND agent != '' AND LOWER(agent) != 'unknown'
-      AND map IS NOT NULL AND map != '' AND LOWER(map) != 'unknown'
-      AND player IS NOT NULL AND player != '' AND LOWER(player) != 'unknown'
-      AND patch IS NOT NULL AND patch != '' AND LOWER(patch) != 'unknown'
     ORDER BY published_at DESC, views DESC
     """
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(sql).fetchall()
 
+    def _is_field_confirmed(val: Any) -> bool:
+        return bool(val and str(val).strip() and str(val).strip().lower() != "unknown")
+
     videos: list[dict[str, Any]] = []
     for r in rows:
         item = dict(r)
+        corr = corrections.get(item["video_id"])
+        if corr:
+            for field, val in corr["fields"].items():
+                item[field] = val
+        if not all(
+            _is_field_confirmed(item.get(f)) for f in ("agent", "map", "player", "patch")
+        ):
+            continue
         start_sec = item.get("start_sec")
         url = item["url"]
         if start_sec is not None and "&t=" not in url and "?t=" not in url:

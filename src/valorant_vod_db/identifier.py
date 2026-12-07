@@ -11,6 +11,11 @@ from typing import Any, Callable
 
 import yaml
 
+from valorant_vod_db.corrections import (
+    apply_corrections_to_record,
+    load_corrections,
+    resolve_corrections_path,
+)
 from valorant_vod_db.dictionaries import (
     AGENT_ALIASES,
     AGENT_OR_MAP_TERMS,
@@ -818,12 +823,26 @@ _REGION_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 _BRACKET_META_RE = re.compile(r"\[[^\]]+\]")
-_OPPONENT_PAREN_RE = re.compile(r"\(\s*(?:vs\.?|ft\.?|with|w/)[^)]*\)", re.IGNORECASE)
+_OPPONENT_PAREN_RE = re.compile(
+    r"\(\s*(?:vs\.?|versus|against|ft\.?|feat\.?|featuring|with|w/)\b[^)]*\)",
+    re.IGNORECASE,
+)
+_GUEST_CLAUSE_RE = re.compile(
+    r"(?:"
+    r"(?<![a-z0-9])(?:ft\.|feat\.|featuring)(?=\s|$|[:\-/])"
+    r"|(?<!\d\s)(?<![a-z0-9])(?:ft|feat)(?=\s+[A-Za-z0-9_])"
+    r"|(?<![a-z0-9])w/(?=\s*[A-Za-z0-9_])"
+    r")"
+    r"(?:[^|\uff5c\[\]#\n()]|\([^)]*\))*?"
+    r"(?=\s+(?:-|—|\||｜)\s+|\s*[\[\]#\)]|$)",
+    re.IGNORECASE,
+)
+_WITH_TRIGGER_RE = re.compile(r"(?<![a-z0-9])with(?=\s+)", re.IGNORECASE)
 _CONTEXT_COOCCUR_RE = re.compile(
     r"\b(kills?|frags?|mvp|radiant|immortal|gameplay|vod|clutch|ace|ranked)\b",
     re.IGNORECASE,
 )
-_PRECEDING_OPPONENT_WORDS = frozenset({"vs", "ft", "with", "w/"})
+_PRECEDING_OPPONENT_WORDS = frozenset({"vs", "versus", "against", "ft", "feat", "featuring", "with", "w/"})
 
 
 def _clean_token_v14(token: str) -> str:
@@ -872,6 +891,134 @@ def _dedup_v14_candidates(cands: list[dict[str, str]]) -> list[dict[str, str]]:
     return out
 
 
+def _build_known_player_lookup(
+    player_lookup: dict[str, str] | None = None,
+) -> dict[str, str]:
+    merged: dict[str, str] = {}
+    for canonical, aliases in PLAYER_ALIASES.items():
+        merged[canonical.lower()] = canonical
+        for a in aliases:
+            merged[a.lower()] = canonical
+    if player_lookup:
+        merged.update(player_lookup)
+    return merged
+
+
+def _strip_with_guest_clauses(
+    text: str,
+    known_players: dict[str, str],
+    team_lookup: dict[str, str],
+) -> str:
+    """Strip targeted 'with <guest_player(s)>' spans without cutting general English 'with'."""
+    if not text or not known_players:
+        return text
+
+    out_parts: list[str] = []
+    pos = 0
+    for m in _WITH_TRIGGER_RE.finditer(text):
+        if m.start() < pos:
+            continue
+        rest = text[m.end() :]
+        # Tokenize rest into (start_in_rest, end_in_rest, raw_token)
+        toks = [(tm.start(), tm.end(), tm.group(0)) for tm in re.finditer(r"\S+", rest)]
+        if not toks:
+            continue
+
+        def _is_guest_player_tok(raw_tok: str, allow_common: bool = False) -> bool:
+            cleaned = _clean_token_v14(raw_tok)
+            if not cleaned:
+                return False
+            low = cleaned.lower()
+            if low in AGENT_OR_MAP_TERMS:
+                return False
+            if not allow_common and low in COMMON_WORD_PLAYER_ALIASES:
+                return False
+            if low in known_players:
+                return True
+            if low.endswith("fps") and len(low) > 4 and low[:-3] in known_players:
+                return True
+            return False
+
+        def _consume_guest_entity(idx: int) -> int | None:
+            if idx >= len(toks):
+                return None
+            # Try team (1..3 tokens) + player
+            for k in (3, 2, 1):
+                if idx + k < len(toks):
+                    cand_t = " ".join(_clean_token_v14(toks[idx + j][2]) for j in range(k)).lower()
+                    if cand_t in team_lookup and _is_guest_player_tok(toks[idx + k][2], allow_common=True):
+                        return idx + k + 1
+            # Single player token (strictly non-common-word)
+            if _is_guest_player_tok(toks[idx][2], allow_common=False):
+                return idx + 1
+            return None
+
+        end_idx = _consume_guest_entity(0)
+        if end_idx is None:
+            continue
+
+        # Continue consuming chained guest players separated by ',', '&', 'and', '+'
+        while end_idx < len(toks):
+            prev_raw = toks[end_idx - 1][2]
+            next_tok = toks[end_idx][2]
+            next_low = next_tok.lower()
+            if next_low in {"&", "and", "+"}:
+                nxt_end = _consume_guest_entity(end_idx + 1)
+                if nxt_end is not None:
+                    end_idx = nxt_end
+                    continue
+            elif prev_raw.endswith(","):
+                nxt_end = _consume_guest_entity(end_idx)
+                if nxt_end is not None:
+                    end_idx = nxt_end
+                    continue
+            break
+
+        strip_end = m.end() + toks[end_idx - 1][1]
+        out_parts.append(text[pos : m.start()])
+        out_parts.append(" ")
+        pos = strip_end
+
+    out_parts.append(text[pos:])
+    return "".join(out_parts)
+
+
+def strip_guest_player_clauses(
+    text: str,
+    player_lookup: dict[str, str] | None = None,
+    team_lookup: dict[str, str] | None = None,
+) -> str:
+    """Remove guest/opponent clauses (ft./feat./featuring/w/ and targeted 'with <player>') for POV detection."""
+    if not text:
+        return ""
+    cleaned = _OPPONENT_PAREN_RE.sub(" ", text)
+    cleaned = _GUEST_CLAUSE_RE.sub(" ", cleaned)
+    known_players = _build_known_player_lookup(player_lookup)
+    cleaned = _strip_with_guest_clauses(cleaned, known_players, team_lookup or {})
+    return re.sub(r"  +", " ", cleaned)
+
+
+def match_player_aliases_text(
+    text: str,
+    player_lookup: dict[str, str] | None = None,
+    team_lookup: dict[str, str] | None = None,
+    strip_guests: bool = True,
+) -> tuple[str | None, str | None]:
+    """Match PLAYER_ALIASES in text, stripping guest clauses and picking the earliest span."""
+    if not text:
+        return None, None
+    target = (
+        strip_guest_player_clauses(text, player_lookup, team_lookup)
+        if strip_guests
+        else text
+    )
+    spans = _find_all_alias_spans(target, PLAYER_ALIASES)
+    if not spans:
+        return None, None
+    _, _, canonical, alias = spans[0]
+    return canonical, alias
+
+
 def match_player_v14_text(
     text: str,
     player_lookup: dict[str, str],
@@ -884,7 +1031,7 @@ def match_player_v14_text(
 
     conf = "high" if source == "title" else "medium"
     t_no_region = _REGION_TAG_RE.sub(" ", text)
-    t_no_opponent = _OPPONENT_PAREN_RE.sub(" ", t_no_region)
+    t_no_opponent = strip_guest_player_clauses(t_no_region, player_lookup, team_lookup)
     # Strip bracketed metadata (e.g. [ Bind - Neon ]) before ' - ' splitting so brackets aren't split
     t_for_dash = _BRACKET_META_RE.sub(" ", t_no_opponent)
 
@@ -1000,6 +1147,7 @@ def identify_videos(
     player_handles_path: Path | None = None,
     players_path: Path = Path("players.yaml"),
     teams_path: Path = Path("teams.yaml"),
+    corrections_path: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Run full identification pipeline (Stage 1 + optional Vision + Fusion) on videos."""
     patch_table = load_patch_table(patch_table_path)
@@ -1007,13 +1155,24 @@ def identify_videos(
     handles_map = load_player_handles(player_handles_path) if player_handles_path else {}
     player_lookup = load_players_dictionary(players_path)["lookup"]
     team_lookup = load_teams_dictionary(teams_path)["lookup"]
+    corrections = load_corrections(corrections_path) if corrections_path is not None else {}
 
     pre_player_rows: list[dict[str, Any]] = []
     for v in videos:
         title = v.get("title") or ""
         fixed = v.get("channel_fixed_player")
-        p_val = fixed or match_dictionary(title, PLAYER_ALIASES)[0] or "unknown"
-        pre_player_rows.append({"channel": v.get("channel", ""), "title": title, "player": p_val})
+        p_val = (
+            fixed
+            or match_player_aliases_text(title, player_lookup, team_lookup)[0]
+            or "unknown"
+        )
+        pre_player_rows.append(
+            {
+                "channel": v.get("channel", ""),
+                "title": strip_guest_player_clauses(title, player_lookup, team_lookup),
+                "player": p_val,
+            }
+        )
     channel_templates = learn_channel_title_templates(pre_player_rows)
 
     pending_vision: list[dict[str, Any]] = []
@@ -1046,6 +1205,8 @@ def identify_videos(
                 }
             )
         else:
+            player_title = strip_guest_player_clauses(title, player_lookup, team_lookup)
+            player_desc = strip_guest_player_clauses(description, player_lookup, team_lookup)
             v14_title_cands = match_player_v14_text(
                 title, player_lookup, team_lookup, source="title"
             )
@@ -1056,11 +1217,35 @@ def identify_videos(
                         description, player_lookup, team_lookup, source="description"
                     )
                 )
-            player_cands.extend(
-                _identify_field_from_texts(
-                    title, description, ocr_text, PLAYER_ALIASES, chapters_text=chapters_text
-                )
+            has_structural_v14 = any(
+                c.get("pattern") in ("pattern1", "pattern2") for c in v14_title_cands
             )
+            alias_cands = _identify_field_from_texts(
+                "" if has_structural_v14 else player_title,
+                player_desc,
+                ocr_text,
+                PLAYER_ALIASES,
+                chapters_text=chapters_text,
+            )
+            if not has_structural_v14 and player_title:
+                # Prefer earliest alias in guest-stripped title over dict definition order
+                earliest_val, earliest_alias = match_player_aliases_text(
+                    player_title, player_lookup, team_lookup, strip_guests=False
+                )
+                if earliest_val:
+                    alias_cands = [
+                        c for c in alias_cands if not c["evidence"].startswith("title_match:")
+                    ]
+                    alias_cands.insert(
+                        0,
+                        {
+                            "value": earliest_val,
+                            "confidence": "high",
+                            "evidence": f"title_match:{earliest_alias}",
+                            "stage": "baseline",
+                        },
+                    )
+            player_cands.extend(alias_cands)
             h_player, h_key = match_player_handle(description, handles_map)
             if h_player:
                 player_cands.append(
@@ -1073,7 +1258,7 @@ def identify_videos(
                 )
             ch = v.get("channel") or ""
             if ch in channel_templates:
-                t_player = apply_title_template(title, channel_templates[ch])
+                t_player = apply_title_template(player_title, channel_templates[ch])
                 if t_player:
                     player_cands.append(
                         {
@@ -1130,23 +1315,6 @@ def identify_videos(
         if player == "unknown" and not player_conflict:
             player_ev = "no_player_match_in_title_desc_ocr"
 
-        missing_fields = [
-            f
-            for f, val in [("agent", agent), ("map", vmap), ("player", player)]
-            if val == "unknown"
-        ]
-        if missing_fields:
-            pending_vision.append(
-                {
-                    "video_id": v["video_id"],
-                    "title": title,
-                    "channel": v.get("channel", ""),
-                    "thumbnail_path": thumb_path,
-                    "thumbnail_url": v.get("thumbnail_url"),
-                    "missing_fields": missing_fields,
-                }
-            )
-
         patch, patch_conf, patch_ev = infer_patch(v.get("published_at", ""), patch_table)
 
         confidence_obj = {
@@ -1190,26 +1358,45 @@ def identify_videos(
             else json.dumps(chapters_raw, ensure_ascii=False)
         )
 
-        enriched.append(
-            {
-                "video_id": v["video_id"],
-                "url": v["url"],
-                "title": title,
-                "channel": v["channel"],
-                "player": player,
-                "agent": agent,
-                "map": vmap,
-                "patch": patch,
-                "published_at": v.get("published_at", "unknown"),
-                "thumbnail_url": v.get("thumbnail_url", ""),
-                "views": int(v.get("views") or 0),
-                "start_sec": v.get("start_sec"),
-                "description": description,
-                "chapters_json": chapters_json_str,
-                "confidence_json": json.dumps(confidence_obj, ensure_ascii=False),
-                "source_evidence": json.dumps(evidence_obj, ensure_ascii=False),
-            }
-        )
+        record = {
+            "video_id": v["video_id"],
+            "url": v["url"],
+            "title": title,
+            "channel": v["channel"],
+            "player": player,
+            "agent": agent,
+            "map": vmap,
+            "patch": patch,
+            "published_at": v.get("published_at", "unknown"),
+            "thumbnail_url": v.get("thumbnail_url", ""),
+            "views": int(v.get("views") or 0),
+            "start_sec": v.get("start_sec"),
+            "description": description,
+            "chapters_json": chapters_json_str,
+            "confidence_json": json.dumps(confidence_obj, ensure_ascii=False),
+            "source_evidence": json.dumps(evidence_obj, ensure_ascii=False),
+        }
+        if v["video_id"] in corrections:
+            record = apply_corrections_to_record(record, corrections[v["video_id"]])
+
+        missing_fields = [
+            f
+            for f in ("agent", "map", "player")
+            if record[f] == "unknown"
+        ]
+        if missing_fields:
+            pending_vision.append(
+                {
+                    "video_id": v["video_id"],
+                    "title": title,
+                    "channel": v.get("channel", ""),
+                    "thumbnail_path": thumb_path,
+                    "thumbnail_url": v.get("thumbnail_url"),
+                    "missing_fields": missing_fields,
+                }
+            )
+
+        enriched.append(record)
 
     if pending_vision_path is not None:
         pending_vision_path.write_text(
@@ -1269,6 +1456,7 @@ def apply_stage1_to_db(
 
     # 2. Learn unique per-channel title templates
     channel_templates = learn_channel_title_templates(db_rows)
+    corrections = load_corrections(resolve_corrections_path(db_path))
 
     updated_rows: list[dict[str, Any]] = []
     pending_vision: list[dict[str, Any]] = []
@@ -1286,6 +1474,10 @@ def apply_stage1_to_db(
         conf = json.loads(r["confidence_json"])
         ev = json.loads(r["source_evidence"])
         prev_stages = ev.get("stages") or {}
+        admin_locked_fields = set(corrections.get(vid, {}).get("fields", {}).keys())
+        for f in ("agent", "map", "player"):
+            if prev_stages.get(f) == "admin" or "admin_correction:" in str(ev.get(f, "")):
+                admin_locked_fields.add(f)
 
         # Baseline candidates from current DB state
         base_cands: dict[str, list[dict[str, str]]] = {}
@@ -1304,8 +1496,13 @@ def apply_stage1_to_db(
 
         # Stage 1 dictionary expansion across description & chapters
         for f, aliases in (("agent", AGENT_ALIASES), ("map", MAP_ALIASES), ("player", PLAYER_ALIASES)):
+            if f in admin_locked_fields:
+                continue
             if desc:
-                val, alias = match_dictionary(desc, aliases)
+                if f == "player":
+                    val, alias = match_player_aliases_text(desc)
+                else:
+                    val, alias = match_dictionary(desc, aliases)
                 if val:
                     base_cands[f].append(
                         {
@@ -1316,7 +1513,10 @@ def apply_stage1_to_db(
                         }
                     )
             if chapters_text:
-                val, alias = match_dictionary(chapters_text, aliases)
+                if f == "player":
+                    val, alias = match_player_aliases_text(chapters_text)
+                else:
+                    val, alias = match_dictionary(chapters_text, aliases)
                 if val:
                     base_cands[f].append(
                         {
@@ -1328,27 +1528,30 @@ def apply_stage1_to_db(
                     )
 
         # Stage 1 player handle & title template
-        h_player, h_key = match_player_handle(desc, handles_map)
-        if h_player:
-            base_cands["player"].append(
-                {
-                    "value": h_player,
-                    "confidence": "medium",
-                    "evidence": f"stage1:description_handle:{h_key}",
-                    "stage": "stage1",
-                }
-            )
-        if ch in channel_templates:
-            t_player = apply_title_template(title, channel_templates[ch])
-            if t_player:
+        if "player" not in admin_locked_fields:
+            h_player, h_key = match_player_handle(desc, handles_map)
+            if h_player:
                 base_cands["player"].append(
                     {
-                        "value": t_player,
+                        "value": h_player,
                         "confidence": "medium",
-                        "evidence": f"stage1:title_template:{ch}",
+                        "evidence": f"stage1:description_handle:{h_key}",
                         "stage": "stage1",
                     }
                 )
+            if ch in channel_templates:
+                t_player = apply_title_template(
+                    strip_guest_player_clauses(title), channel_templates[ch]
+                )
+                if t_player:
+                    base_cands["player"].append(
+                        {
+                            "value": t_player,
+                            "confidence": "medium",
+                            "evidence": f"stage1:title_template:{ch}",
+                            "stage": "stage1",
+                        }
+                    )
 
         # Fuse per field
         new_vals: dict[str, str] = {}
@@ -1358,6 +1561,12 @@ def apply_stage1_to_db(
         conflicts: dict[str, Any] = dict(ev.get("conflicts") or {})
 
         for f in ("agent", "map", "player"):
+            if f in admin_locked_fields:
+                new_vals[f] = r[f]
+                new_confs[f] = conf.get(f, "high" if r[f] != "unknown" else "none")
+                new_stages[f] = prev_stages.get(f, "admin")
+                conflicts.pop(f, None)
+                continue
             val, c_lvl, c_ev, c_stage, c_conf = fuse_field_candidates(base_cands[f])
             new_vals[f] = val
             new_confs[f] = c_lvl
@@ -1454,6 +1663,7 @@ def apply_vision_stages_to_db(
 
     init_db(db_path)
     stage3_results = stage3_results or {}
+    corrections = load_corrections(resolve_corrections_path(db_path))
 
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
@@ -1475,6 +1685,10 @@ def apply_vision_stages_to_db(
         ev = json.loads(r["source_evidence"])
         prev_stages = dict(ev.get("stages") or {})
         conflicts: dict[str, Any] = dict(ev.get("conflicts") or {})
+        admin_locked_fields = set(corrections.get(vid, {}).get("fields", {}).keys())
+        for f in ("agent", "map", "player"):
+            if prev_stages.get(f) == "admin" or "admin_correction:" in str(ev.get(f, "")):
+                admin_locked_fields.add(f)
 
         new_vals: dict[str, str] = {}
         new_confs: dict[str, str] = dict(conf)
@@ -1482,6 +1696,12 @@ def apply_vision_stages_to_db(
         new_stages: dict[str, str] = dict(prev_stages)
 
         for f in ("agent", "map", "player"):
+            if f in admin_locked_fields:
+                new_vals[f] = r[f]
+                new_confs[f] = conf.get(f, "high" if r[f] != "unknown" else "none")
+                new_stages[f] = prev_stages.get(f, "admin")
+                conflicts.pop(f, None)
+                continue
             cands: list[dict[str, str]] = []
             if r[f] and r[f] != "unknown":
                 cands.append(
@@ -1580,12 +1800,15 @@ def apply_v14_players_to_db(
     players_path: Path = Path("players.yaml"),
     teams_path: Path = Path("teams.yaml"),
     dry_run: bool = False,
+    corrections_path: Path | None = None,
 ) -> dict[str, Any]:
     """Re-identify players across all DB videos using v1.4 players.yaml & teams.yaml rules."""
     import sqlite3
     from valorant_vod_db.db import init_db, upsert_videos
 
     init_db(db_path)
+    corr_path = resolve_corrections_path(db_path, corrections_path)
+    corrections = load_corrections(corr_path)
     player_lookup = load_players_dictionary(players_path)["lookup"]
     team_lookup = load_teams_dictionary(teams_path)["lookup"]
     raw_cache: dict[str, Any] = (
@@ -1623,8 +1846,13 @@ def apply_v14_players_to_db(
         prev_stages = dict(ev.get("stages") or {})
         old_stage = prev_stages.get("player", "baseline")
 
-        # Protect channel_fixed_player and Stage 2 Vision-confirmed players
-        is_protected = (
+        # Protect admin corrections, channel_fixed_player, and Stage 2 Vision-confirmed players
+        is_admin_locked = (
+            old_stage == "admin"
+            or "admin_correction:" in old_ev
+            or "player" in corrections.get(vid, {}).get("fields", {})
+        )
+        is_protected = is_admin_locked or (
             old_player != "unknown"
             and (old_stage == "stage2" or "channel_fixed_player:" in old_ev)
         )
@@ -1642,6 +1870,9 @@ def apply_v14_players_to_db(
         new_ev_str = old_ev
         new_stage = old_stage
         ev_conflicts = dict(ev.get("conflicts") or {})
+
+        if is_admin_locked:
+            continue
 
         if old_player == "unknown":
             if not cands:
@@ -1759,7 +1990,7 @@ def apply_v14_players_to_db(
             )
 
     if not dry_run and updated_rows:
-        upsert_videos(db_path, updated_rows)
+        upsert_videos(db_path, updated_rows, corrections_path=corr_path)
 
     total = len(db_rows)
     after_identified = before_identified + len(newly_identified)
@@ -1775,3 +2006,191 @@ def apply_v14_players_to_db(
         "conflicts": conflicts,
         "updated_rows_count": len(updated_rows),
     }
+
+
+_FT_AUDIT_MARKER_RE = re.compile(
+    r"(?i)(?:(?<![a-z0-9])(?:ft|feat|featuring)\.?(?![a-z0-9])|(?<![a-z0-9])w/)"
+)
+
+
+def _player_appears_in_text(player: str, text: str) -> bool:
+    if not player or player == "unknown" or not text:
+        return False
+    aliases = [player, *PLAYER_ALIASES.get(player, [])]
+    for a in dict.fromkeys(aliases):
+        if _alias_matches(text, a):
+            return True
+    return False
+
+
+def audit_ft_player_misidentifications(
+    db_path: Path,
+    players_path: Path = Path("players.yaml"),
+    teams_path: Path = Path("teams.yaml"),
+) -> dict[str, Any]:
+    """Scan vod.db for rows whose player label likely came from a guest (ft./w//with) clause."""
+    import sqlite3
+
+    player_lookup = load_players_dictionary(players_path)["lookup"]
+    team_lookup = load_teams_dictionary(teams_path)["lookup"]
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = [dict(r) for r in conn.execute("SELECT * FROM videos").fetchall()]
+
+    guest_title_rows: list[dict[str, Any]] = []
+    suspects: list[dict[str, Any]] = []
+    confirmed_fixes: list[dict[str, Any]] = []
+    review_pending: list[dict[str, Any]] = []
+
+    for r in rows:
+        title = r.get("title") or ""
+        stripped_title = strip_guest_player_clauses(title, player_lookup, team_lookup)
+        has_marker = bool(_FT_AUDIT_MARKER_RE.search(title))
+        has_guest_change = stripped_title != re.sub(r"  +", " ", title)
+        if not has_marker and not has_guest_change:
+            continue
+
+        guest_title_rows.append(r)
+        cur_player = r.get("player") or "unknown"
+        if cur_player == "unknown":
+            continue
+
+        # Check if current player appears in original title (or aliases) AND disappears after stripping guest clauses
+        in_raw = _player_appears_in_text(cur_player, title)
+        in_stripped = _player_appears_in_text(cur_player, stripped_title)
+        if not in_raw or in_stripped:
+            continue
+
+        v14_cands = match_player_v14_text(title, player_lookup, team_lookup, source="title")
+        alias_val, alias_tok = match_player_aliases_text(
+            stripped_title, player_lookup, team_lookup, strip_guests=False
+        )
+        new_player = v14_cands[0]["value"] if v14_cands else (alias_val or "unknown")
+        new_ev = v14_cands[0]["evidence"] if v14_cands else (f"title_match:{alias_tok}" if alias_val else "")
+
+        desc = r.get("description") or ""
+        stripped_desc = strip_guest_player_clauses(desc, player_lookup, team_lookup)
+        desc_confirms_new = _player_appears_in_text(new_player, stripped_desc) if new_player != "unknown" else False
+
+        entry = {
+            "video_id": r["video_id"],
+            "title": title,
+            "stripped_title": stripped_title.strip(),
+            "old_player": cur_player,
+            "new_player": new_player,
+            "new_evidence": new_ev,
+            "desc_confirms_new": desc_confirms_new,
+        }
+        suspects.append(entry)
+
+        if (
+            new_player != "unknown"
+            and new_player.lower() != cur_player.lower()
+            and (v14_cands or alias_val)
+        ):
+            confirmed_fixes.append(
+                {
+                    **entry,
+                    "reason": (
+                        f"current player '{cur_player}' only in guest clause; "
+                        f"POV player in title is '{new_player}' ({new_ev})"
+                        + (" + description corroborated" if desc_confirms_new else "")
+                    ),
+                }
+            )
+        else:
+            review_pending.append(
+                {
+                    **entry,
+                    "reason": "no_unambiguous_pov_player_after_stripping_guest_clause",
+                }
+            )
+
+    return {
+        "total_videos": len(rows),
+        "guest_clause_titles_count": len(guest_title_rows),
+        "suspect_ft_derived_count": len(suspects),
+        "confirmed_fixes_count": len(confirmed_fixes),
+        "review_pending_count": len(review_pending),
+        "confirmed_fixes": confirmed_fixes,
+        "review_pending": review_pending,
+    }
+
+
+def apply_ft_player_fixes(
+    db_path: Path,
+    fixes: list[dict[str, Any]],
+    corrections_path: Path | None = None,
+) -> int:
+    """Apply confirmed ft-clause player corrections to vod.db, respecting admin corrections."""
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    if not fixes or not db_path.exists():
+        return 0
+
+    jst = timezone(timedelta(hours=9))
+    now_iso = datetime.now(jst).isoformat(timespec="seconds")
+    corrections = load_corrections(resolve_corrections_path(db_path, corrections_path))
+    updated = 0
+
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        for fix in fixes:
+            vid = fix["video_id"]
+            if "player" in corrections.get(vid, {}).get("fields", {}):
+                continue
+            row = conn.execute(
+                "SELECT player, confidence_json, source_evidence FROM videos WHERE video_id = ?",
+                (vid,),
+            ).fetchone()
+            if row is None:
+                continue
+
+            old_player = row["player"]
+            try:
+                conf = json.loads(row["confidence_json"] or "{}")
+            except json.JSONDecodeError:
+                conf = {}
+            try:
+                ev = json.loads(row["source_evidence"] or "{}")
+            except json.JSONDecodeError:
+                ev = {}
+
+            if (ev.get("stages") or {}).get("player") == "admin" or "admin_correction:" in str(
+                ev.get("player") or ""
+            ):
+                continue
+
+            new_player = fix["new_player"]
+            conf["player"] = "high"
+            ev.setdefault("player_before_v2_7_ft_fix", ev.get("player"))
+            ev["player"] = f"ft_fix_v2_7:{old_player}->{new_player} ({fix.get('new_evidence', '')})"
+            stages = ev.setdefault("stages", {})
+            if isinstance(stages, dict):
+                stages["player"] = "stage1"
+            if isinstance(ev.get("conflicts"), dict):
+                ev["conflicts"].pop("player", None)
+                if not ev["conflicts"]:
+                    ev.pop("conflicts", None)
+            ev["ft_fix_v2_7"] = {
+                "old_player": old_player,
+                "new_player": new_player,
+                "reason": fix.get("reason", ""),
+                "fixed_at": now_iso,
+            }
+
+            conn.execute(
+                "UPDATE videos SET player = ?, confidence_json = ?, source_evidence = ? WHERE video_id = ?",
+                (
+                    new_player,
+                    json.dumps(conf, ensure_ascii=False),
+                    json.dumps(ev, ensure_ascii=False),
+                    vid,
+                ),
+            )
+            updated += 1
+        conn.commit()
+    return updated
+

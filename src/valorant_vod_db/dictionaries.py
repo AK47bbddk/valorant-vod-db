@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -52,7 +53,7 @@ MAP_ALIASES: dict[str, list[str]] = {
     "Breeze": ["breeze", "ブリーズ"],
     "Fracture": ["fracture", "フラクチャー"],
     "Pearl": ["pearl", "パール"],
-    "Lotus": ["lotus", "ロータス"],
+    "Lotus": ["lotus", "lotús", "ロータス"],
     "Sunset": ["sunset", "サンセット"],
     "Abyss": ["abyss", "アビス"],
     "Corrode": ["corrode", "コロード"],
@@ -142,6 +143,15 @@ PLAYER_ALIASES: dict[str, list[str]] = {
     "Subroza": ["subroza"],
     "Curry": ["sen curry", "curry"],
 }
+
+
+def strip_accents(text: str) -> str:
+    """Fold Unicode combining marks (e.g. 'Lotús' -> 'Lotus') for accent-tolerant matching."""
+    if not text:
+        return ""
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", text) if not unicodedata.combining(ch)
+    )
 
 
 def _alias_matches(text: str, alias: str) -> bool:

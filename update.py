@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from valorant_vod_db.collector import collect_all, detect_non_ranked_mode
+from valorant_vod_db.corrections import apply_corrections_to_db, resolve_corrections_path
 from valorant_vod_db.db import (
     export_confirmed_videos,
     get_existing_video_ids,
@@ -150,10 +151,12 @@ def run_update(
     teams_path: Path = REPO_ROOT / "teams.yaml",
     pending_vision_path: Path = REPO_ROOT / "pending_vision.json",
     out_json_path: Path = REPO_ROOT / "site" / "data" / "videos.json",
+    corrections_path: Path | None = None,
     no_push: bool = False,
 ) -> dict[str, Any]:
     logger = setup_logging(REPO_ROOT / "update.log")
     logger.info("Starting daily VOD update (per_channel=%d)", per_channel)
+    corr_path = resolve_corrections_path(db_path, corrections_path)
 
     existing_ids = get_existing_video_ids(db_path)
     logger.info("Existing registered video IDs in DB: %d", len(existing_ids))
@@ -192,6 +195,7 @@ def run_update(
             player_handles_path=player_handles_path if player_handles_path.exists() else None,
             players_path=players_path,
             teams_path=teams_path,
+            corrections_path=corr_path,
         )
         # Re-check mode after map identification (e.g., if map turned out to be TDM)
         final_rows: list[dict[str, Any]] = []
@@ -207,7 +211,7 @@ def run_update(
             final_rows.append(item)
 
         if final_rows:
-            upsert_videos(db_path, final_rows)
+            upsert_videos(db_path, final_rows, corrections_path=corr_path)
             confirmed_list = [r for r in final_rows if _is_confirmed(r)]
             unconfirmed_list = [r for r in final_rows if not _is_confirmed(r)]
             confirmed_new = len(confirmed_list)
@@ -220,7 +224,15 @@ def run_update(
                 pending_new,
             )
 
-    payload = export_confirmed_videos(db_path, out_json_path)
+    corr_res = apply_corrections_to_db(db_path, corrections_path=corr_path)
+    if corr_res["applied_rows"]:
+        logger.info(
+            "Applied %d admin corrections from %s",
+            corr_res["applied_rows"],
+            corr_path.name,
+        )
+
+    payload = export_confirmed_videos(db_path, out_json_path, corrections_path=corr_path)
     logger.info("Exported %d confirmed videos to %s", payload["total"], out_json_path)
 
     git_res = _git_commit_and_push(

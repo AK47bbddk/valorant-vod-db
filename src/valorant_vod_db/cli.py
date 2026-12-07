@@ -8,8 +8,14 @@ import sys
 from pathlib import Path
 
 from valorant_vod_db.collector import collect_all
+from valorant_vod_db.corrections import (
+    apply_corrections_to_db,
+    resolve_corrections_path,
+    upsert_correction_entry,
+)
 from valorant_vod_db.db import compute_stats, export_confirmed_videos, search_videos, upsert_videos
 from valorant_vod_db.identifier import apply_stage1_to_db, identify_videos
+from valorant_vod_db.map_scrutiny import run_map_scrutiny_batches
 from valorant_vod_db.web import run_server
 
 
@@ -61,6 +67,46 @@ def build_parser() -> argparse.ArgumentParser:
     # export-site
     p_export = sub.add_parser("export-site", help="Export confirmed VODs to static site JSON")
     p_export.add_argument("--out", type=Path, default=Path("site/data/videos.json"))
+    p_export.add_argument("--corrections", type=Path, default=None)
+
+    # apply-corrections
+    p_apply_corr = sub.add_parser(
+        "apply-corrections",
+        help="Sync corrections.yaml entries into vod.db",
+    )
+    p_apply_corr.add_argument("--corrections", type=Path, default=None)
+
+    # correct
+    p_correct = sub.add_parser(
+        "correct",
+        help="Add/update an admin correction in corrections.yaml and apply to DB + site JSON",
+    )
+    p_correct.add_argument("video_id", type=str, help="Target YouTube video_id (or base#mN)")
+    p_correct.add_argument("--map", dest="map_name", type=str, default=None)
+    p_correct.add_argument("--agent", type=str, default=None)
+    p_correct.add_argument("--player", type=str, default=None)
+    p_correct.add_argument("--patch", type=str, default=None)
+    p_correct.add_argument("--note", type=str, default=None)
+    p_correct.add_argument("--corrections", type=Path, default=None)
+    p_correct.add_argument("--out", type=Path, default=Path("site/data/videos.json"))
+    p_correct.add_argument("--no-export", action="store_true")
+
+    # scrutinize-maps
+    p_scrutiny = sub.add_parser(
+        "scrutinize-maps",
+        help="Run resumable batch map scrutiny over remaining unconfirmed/review targets",
+    )
+    p_scrutiny.add_argument("--v26-dir", type=Path, default=Path("audit_progress/v2_6_map"))
+    p_scrutiny.add_argument("--out-dir", type=Path, default=Path("audit_progress/v2_7_map_scrutiny"))
+    p_scrutiny.add_argument("--thumbs-dir", type=Path, default=Path("thumbnails"))
+    p_scrutiny.add_argument("--storyboards-dir", type=Path, default=Path("storyboards"))
+    p_scrutiny.add_argument("--batch-size", type=int, default=50)
+    p_scrutiny.add_argument("--no-resume", action="store_true")
+    p_scrutiny.add_argument(
+        "--fetch-storyboards",
+        action="store_true",
+        help="Enable slow serial storyboard fetching with immediate anti-bot abort",
+    )
 
     return parser
 
@@ -158,8 +204,57 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "export-site":
-        payload = export_confirmed_videos(db_path=args.db, out_json_path=args.out)
+        payload = export_confirmed_videos(
+            db_path=args.db,
+            out_json_path=args.out,
+            corrections_path=args.corrections,
+        )
         print(f"Exported {payload['total']} confirmed videos to {args.out}")
+        return 0
+
+    if args.command == "apply-corrections":
+        res = apply_corrections_to_db(db_path=args.db, corrections_path=args.corrections)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "correct":
+        updates: dict[str, str] = {}
+        if args.map_name is not None:
+            updates["map"] = args.map_name
+        if args.agent is not None:
+            updates["agent"] = args.agent
+        if args.player is not None:
+            updates["player"] = args.player
+        if args.patch is not None:
+            updates["patch"] = args.patch
+        if not updates:
+            parser.error("correct requires at least one of --map, --agent, --player, --patch")
+        corr_path = resolve_corrections_path(args.db, args.corrections)
+        up_res = upsert_correction_entry(corr_path, args.video_id, updates, note=args.note)
+        db_res = apply_corrections_to_db(args.db, corrections_path=corr_path)
+        out: dict[str, object] = {"correction": up_res, "db": db_res}
+        if not args.no_export:
+            payload = export_confirmed_videos(
+                db_path=args.db,
+                out_json_path=args.out,
+                corrections_path=corr_path,
+            )
+            out["exported_total"] = payload["total"]
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "scrutinize-maps":
+        state = run_map_scrutiny_batches(
+            db_path=args.db,
+            v26_dir=args.v26_dir,
+            out_dir=args.out_dir,
+            thumbs_dir=args.thumbs_dir,
+            storyboards_dir=args.storyboards_dir,
+            batch_size=args.batch_size,
+            resume=not args.no_resume,
+            fetch_missing_storyboards=args.fetch_storyboards,
+        )
+        print(json.dumps(state, ensure_ascii=False, indent=2))
         return 0
 
     return 1
