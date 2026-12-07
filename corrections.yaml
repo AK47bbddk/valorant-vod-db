@@ -1,15 +1,22 @@
-# Valorant ランクVOD検索DB — 管理者手動修正 (Admin Corrections)
-#
-# 日次更新 (update.py) や再特定 (identify / stage1 / stage2 / v1.4) で上書きされず、
-# 公開JSON生成 (vod-db export-site) および DB 適用時に最優先で反映されます。
-#
-# 書き方（動画IDと正しい値を1行書くだけ）:
-#   <video_id>: { map: Bind }
-#   <video_id>: { map: Haven, agent: Jett, player: TenZ }
-#   <video_id>: { map: Sunset, note: "2026-12-07 目視確認" }
-#
-# 対象フィールド: map, agent, player, patch（省略したフィールドは自動判定値を維持）
-# 動画IDは YouTube URL の `v=` 後ろの11文字（複数試合分割動画は `xxxxxxxxxxx#m1`）。
-# 修正後は `vod-db export-site`（または次回の `python update.py`）で公開JSONに反映されます。
-
-corrections: {}
+corrections:
+  A7rhDaxgQ00:
+    map: Abyss
+    note: admin correction 2026-12-07 (Aoki visual check)
+  MF62DAtRkbU:
+    map: Abyss
+    note: admin correction 2026-12-07 (Aoki visual check)
+  N6_S-L6tYDc:
+    map: Corrode
+    note: admin correction 2026-12-07 (Aoki visual check)
+  e6oVzv8D7Og:
+    map: Corrode
+    note: admin correction 2026-12-07 (Aoki visual check)
+  hRlrWS3arHE:
+    map: Abyss
+    note: admin correction 2026-12-07 (Aoki visual check)
+  m9jb2GLyC48:
+    map: Haven
+    note: admin correction 2026-12-07 (Aoki visual check)
+  rA1T8XOrB8Y:
+    map: Summit
+    note: admin correction 2026-12-07 (Aoki visual check)
