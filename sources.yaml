@@ -381,3 +381,12 @@ channels:
     rank_tier: "Radiant"
     fixed_player: null
     selection_reason: "(@ValoRadiant0_0) #MatchMVP形式のRadiant/ProランクPOVリプレイ。2026-12-22に青木が監視対象へ追加を指示。"
+
+  - id: UCdtZLe4BaKvwd8lx1lyEs9Q
+    name: "JPHOPE RADIANT"
+    url: "https://www.youtube.com/channel/UCdtZLe4BaKvwd8lx1lyEs9Q/videos"
+    language: "ja"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@JP-HOPE-RADIANT) 日本プロのキル集・ハイライト形式（3〜6分、タイトルに選手・キャラあり、マップ名なし）。切り抜き系は対象外の方針とは異なるが、2026-12-22に青木が承知の上で監視対象への追加を決定。"
