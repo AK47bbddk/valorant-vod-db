@@ -372,3 +372,12 @@ channels:
     rank_tier: "Radiant"
     fixed_player: null
     selection_reason: "(@ValorantDay) 全タイトルに選手・キャラ・マップ＋`[FULL VOD]` 明記のノーカット1試合VOD。※2024年4月で更新停止だが `patch_table.yaml`（2024〜2026）対象内。"
+
+  - id: UCmDmlHkLJh3UuLGF91993ug
+    name: "ValoRadiant"
+    url: "https://www.youtube.com/channel/UCmDmlHkLJh3UuLGF91993ug/videos"
+    language: "en"
+    category: "replay_aggregator"
+    rank_tier: "Radiant"
+    fixed_player: null
+    selection_reason: "(@ValoRadiant0_0) #MatchMVP形式のRadiant/ProランクPOVリプレイ。2026-12-22に青木が監視対象へ追加を指示。"
